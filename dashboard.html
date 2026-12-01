@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Expense Dashboard — PHUMINA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f0efe9;--surface:#ffffff;--surface-2:#f7f6f2;--border:#e6e5df;--hair:#e7e7e7;--axis:#c2c2c2;
+  --ink:#191919;--ink-2:#666666;--ink-3:#9a9a95;--accent:#c8a04a;--btn:#1a1a1a;--btn-ink:#fff;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--other:#a3a39e;
+  --good:#0aac23;--warn:#fbb315;--crit:#dc3c3d;--good-ink:#006c10;--warn-ink:#8a5a00;--crit-ink:#b42324;
+  --warn-bg:#fff6df;--crit-bg:#fdecec;--good-bg:#eaf7ec;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --page:#0b0b0b;--surface:#191919;--surface-2:#222220;--border:#2c2c2a;--hair:#303030;--axis:#474747;
+    --ink:#efefef;--ink-2:#9c9c9c;--ink-3:#77776f;--btn:#efefef;--btn-ink:#111;
+    --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--other:#6b6b66;
+    --good-ink:#53c556;--warn-ink:#fbb315;--crit-ink:#f07070;--warn-bg:#2e2510;--crit-bg:#2f1515;--good-bg:#132615;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0b0b0b;--surface:#191919;--surface-2:#222220;--border:#2c2c2a;--hair:#303030;--axis:#474747;
+  --ink:#efefef;--ink-2:#9c9c9c;--ink-3:#77776f;--btn:#efefef;--btn-ink:#111;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--other:#6b6b66;
+  --good-ink:#53c556;--warn-ink:#fbb315;--crit-ink:#f07070;--warn-bg:#2e2510;--crit-bg:#2f1515;--good-bg:#132615;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;background:var(--page);color:var(--ink);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+.app{max-width:1180px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.brand{font-size:20px;font-weight:700;letter-spacing:1.5px}
+.brand small{display:block;font-size:11px;letter-spacing:3px;color:var(--ink-2);font-weight:400}
+.sync{font-size:12px;color:var(--ink-2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--other)}
+.dot.on{background:var(--good)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.tab{padding:10px 14px;border:none;background:none;color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap;font-size:14px}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:2px}
+.card .sub{font-size:12px;color:var(--ink-2);margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.grid-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:820px){.grid-kpi{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .lbl{font-size:12px;color:var(--ink-2)}
+.kpi .val{font-size:24px;font-weight:700;margin-top:2px;line-height:1.2}
+.kpi .note{font-size:12px;color:var(--ink-2);margin-top:2px}
+.btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:14px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink-2)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:none;background:none;padding:6px 12px;cursor:pointer;font-size:13px;color:var(--ink-2)}
+.seg button.on{background:var(--btn);color:var(--btn-ink)}
+input.in,select.in,textarea.in{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);min-width:0}
+textarea.in{width:100%;min-height:140px;resize:vertical;font-size:13px}
+label.f{display:block;font-size:12px;color:var(--ink-2);margin-bottom:3px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.fgrid input,.fgrid select{width:100%}
+
+/* alerts */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;margin-bottom:8px;font-size:14px}
+.alert.warn{background:var(--warn-bg)}.alert.crit{background:var(--crit-bg)}.alert.good{background:var(--good-bg)}
+.alert .ic{font-weight:700;flex-shrink:0;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#0b0b0b}
+.alert.warn .ic{background:var(--warn)}.alert.crit .ic{background:var(--crit);color:#fff}.alert.good .ic{background:var(--good);color:#fff}
+.alert b{font-weight:700}
+
+/* budget meters */
+.meter-row{display:grid;grid-template-columns:minmax(120px,220px) 1fr minmax(150px,auto);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair)}
+.meter-row:last-child{border-bottom:none}
+@media(max-width:640px){.meter-row{grid-template-columns:1fr;gap:4px}}
+.pname{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;min-width:0}
+.pname span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pname small{font-weight:400;color:var(--ink-2)}
+.sw{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.track{position:relative;height:14px;background:var(--surface-2);border-radius:4px;overflow:visible}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-3);border-radius:1px}
+.mval{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mval .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:999px;margin-left:6px}
+.st.good{background:var(--good-bg);color:var(--good-ink)}.st.warn{background:var(--warn-bg);color:var(--warn-ink)}.st.crit{background:var(--crit-bg);color:var(--crit-ink)}.st.none{background:var(--surface-2);color:var(--ink-2)}
+@media(max-width:640px){.mval{text-align:left}}
+
+/* monthly chart */
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-2);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--border);box-shadow:0 4px 18px rgba(0,0,0,.14);border-radius:8px;padding:8px 10px;font-size:12px;z-index:50;display:none;min-width:160px;max-width:280px}
+.tip .t{font-weight:700;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.tip .r i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+
+/* tables */
+.tbl-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:var(--ink-2);font-size:12px;padding:8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{padding:7px 8px;border-bottom:1px solid var(--hair);vertical-align:middle}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr:hover td{background:var(--surface-2)}
+.tbl input.in,.tbl select.in{padding:5px 7px;font-size:13px;width:100%}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:999px;background:var(--surface-2);font-size:12px;font-weight:600;white-space:nowrap}
+.muted{color:var(--ink-2)}
+.empty{padding:28px;text-align:center;color:var(--ink-2);font-size:14px}
+
+/* gantt */
+.gantt{position:relative;overflow-x:auto;border:1px solid var(--hair);border-radius:10px}
+.g-inner{position:relative;min-width:760px}
+.g-head{display:grid;grid-template-columns:220px 1fr;border-bottom:1px solid var(--border);background:var(--surface-2);position:sticky;top:0;z-index:2}
+.g-months{position:relative;height:30px}
+.g-months div{position:absolute;top:0;bottom:0;border-left:1px solid var(--hair);font-size:11px;color:var(--ink-2);padding:7px 6px;white-space:nowrap;overflow:hidden}
+.g-row{display:grid;grid-template-columns:220px 1fr;border-bottom:1px solid var(--hair);min-height:34px}
+.g-row.proj{background:var(--surface-2)}
+.g-label{padding:7px 10px;font-size:13px;border-right:1px solid var(--hair);display:flex;align-items:center;gap:6px;min-width:0;position:sticky;left:0;background:inherit;z-index:1}
+.g-row:not(.proj) .g-label{background:var(--surface);padding-left:28px}
+.g-label .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-lane{position:relative}
+.g-grid{position:absolute;top:0;bottom:0;border-left:1px solid var(--hair)}
+.g-bar{position:absolute;top:8px;height:18px;border-radius:4px;cursor:pointer;overflow:hidden;min-width:4px}
+.g-bar .bg{position:absolute;inset:0;opacity:.32}
+.g-bar .pg{position:absolute;left:0;top:0;bottom:0}
+.g-bar .tx{position:relative;font-size:11px;padding:0 6px;line-height:18px;white-space:nowrap;color:var(--ink);font-weight:600}
+.g-row.proj .g-bar{top:12px;height:10px;cursor:default}
+.g-today{position:absolute;top:0;bottom:0;width:2px;background:var(--crit);z-index:1;pointer-events:none}
+.g-today span{position:absolute;top:2px;left:4px;font-size:10px;color:var(--crit-ink);font-weight:700;white-space:nowrap}
+.late{color:var(--crit-ink);font-weight:600}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal-bg.on{display:flex}
+.modal{background:var(--surface);border-radius:14px;padding:18px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+.modal h3{font-size:16px;margin-bottom:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:10px;font-size:14px;z-index:70;display:none;max-width:90vw}
+.help{font-size:13px;color:var(--ink-2);line-height:1.7}
+.help code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">PHUMINA<small>PROJECT EXPENSE DASHBOARD</small></div>
+    <div class="sync">
+      <span class="dot" id="srcDot"></span><span id="srcText">โหมดออฟไลน์</span>
+      <button class="btn sm" id="btnSync">↻ ดึงข้อมูลล่าสุด</button>
+      <button class="btn sm" id="btnTheme" title="สลับธีม สว่าง/มืด" aria-label="สลับธีม"><svg width="14" height="14" viewBox="0 0 16 16" style="vertical-align:-2px"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview">ภาพรวม</button>
+    <button class="tab" data-tab="projects">โครงการ & งบประมาณ</button>
+    <button class="tab" data-tab="tx">รายการจ่าย</button>
+    <button class="tab" data-tab="timeline">Timeline งาน</button>
+    <button class="tab" data-tab="settings">ตั้งค่า / นำเข้า</button>
+  </nav>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section class="panel active" id="p-overview">
+    <div class="row" style="margin-bottom:12px">
+      <div class="seg" id="rangeSeg">
+        <button data-r="all" class="on">ทั้งหมด</button>
+        <button data-r="month">เดือนนี้</button>
+        <button data-r="3m">3 เดือน</button>
+        <button data-r="12m">12 เดือน</button>
+        <button data-r="year">ปีนี้</button>
+      </div>
+      <span class="muted" style="font-size:12px">ช่วงเวลามีผลกับยอดรวมและกราฟรายเดือน · การเทียบงบใช้ยอดสะสมทั้งหมด</span>
+    </div>
+    <div class="grid-kpi" id="kpis"></div>
+    <div id="alerts"></div>
+    <div class="card">
+      <h2>งบประมาณ vs ใช้จริง</h2>
+      <div class="sub" id="meterSub">ยอดสะสมของแต่ละโครงการเทียบกับงบ (เส้นขีด = เกณฑ์แจ้งเตือน)</div>
+      <div id="meters"></div>
+    </div>
+    <div class="card">
+      <h2>ค่าใช้จ่ายรายเดือน แยกตามโครงการ</h2>
+      <div class="sub">บาท / เดือน</div>
+      <div class="chart" id="monthly"></div>
+      <div class="legend" id="monthlyLegend"></div>
+    </div>
+  </section>
+
+  <!-- ============ PROJECTS ============ -->
+  <section class="panel" id="p-projects">
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div><h2>โครงการ & งบประมาณ</h2>
+        <div class="sub" style="margin:0">รหัสโครงการ = คำแรกของหมายเหตุตอนโอน เช่น <b>25-PHU40 ค่าเหล็ก</b> · ใส่ชื่อเรียกอื่นได้ใน "ชื่อแฝง" (คั่นด้วย ,)</div></div>
+        <span class="spacer"></span>
+        <button class="btn sm" id="btnAddProj">+ เพิ่มโครงการ</button>
+        <button class="btn sm primary" id="btnSaveProj">บันทึก</button>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="projTbl"></table></div>
+    </div>
+    <div class="card" id="unknownCard">
+      <h2>รหัสที่พบในหมายเหตุแต่ยังไม่ได้ตั้งเป็นโครงการ</h2>
+      <div class="sub">กด "สร้าง" เพื่อเพิ่มเป็นโครงการ หรือไปที่หน้าโครงการแล้วใส่เป็นชื่อแฝงของโครงการที่มีอยู่</div>
+      <div id="unknownList"></div>
+    </div>
+  </section>
+
+  <!-- ============ TRANSACTIONS ============ -->
+  <section class="panel" id="p-tx">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <input class="in" id="txSearch" placeholder="ค้นหา หมายเหตุ / ผู้รับ / เลขอ้างอิง" style="flex:1;min-width:180px">
+        <select class="in" id="txProj"></select>
+        <button class="btn sm" id="btnCsv">⬇ CSV</button>
+      </div>
+      <div class="sub" id="txSum"></div>
+      <div class="tbl-wrap"><table class="tbl" id="txTbl"></table></div>
+      <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn sm" id="txMore">แสดงเพิ่ม</button></div>
+    </div>
+  </section>
+
+  <!-- ============ TIMELINE ============ -->
+  <section class="panel" id="p-timeline">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <div><h2>Timeline งาน</h2><div class="sub" style="margin:0">แถบสีเข้ม = ความคืบหน้า · คลิกงานเพื่อแก้ไข · เส้นแดง = วันนี้</div></div>
+        <span class="spacer"></span>
+        <select class="in" id="tlProj"></select>
+        <button class="btn sm primary" id="btnAddTask">+ เพิ่มงาน</button>
+      </div>
+      <div id="gantt"></div>
+    </div>
+    <div class="card">
+      <h2>งานที่ต้องติดตาม</h2>
+      <div class="sub">งานที่เลยกำหนดแต่ยังไม่เสร็จ และงานที่ครบกำหนดใน 14 วัน</div>
+      <div id="taskWatch"></div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="panel" id="p-settings">
+    <div class="card">
+      <h2>เชื่อมต่อ Google Sheet (อ่านอีเมลธนาคารอัตโนมัติ)</h2>
+      <div class="sub">ติดตั้ง Apps Script ตามไฟล์ <code>apps-script/README.md</code> แล้ววาง Web app URL และ Token ที่นี่ (เก็บไว้ในเครื่องนี้เท่านั้น)</div>
+      <div class="fgrid">
+        <div><label class="f">Web app URL</label><input class="in" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec"></div>
+        <div><label class="f">API Token</label><input class="in" id="cfgToken" type="password" placeholder="จาก Logger ตอนรัน setup()"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="btnConnect">เชื่อมต่อ & โหลดข้อมูล</button>
+        <button class="btn" id="btnDisconnect">ยกเลิกการเชื่อมต่อ</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>การแจ้งเตือน</h2>
+      <div class="fgrid">
+        <div><label class="f">แจ้งเตือนเมื่อใช้งบถึง (%)</label><input class="in" id="cfgWarn" type="number" min="1" max="100"></div>
+        <div><label class="f">อีเมลรับแจ้งเตือน (คั่นด้วย ,) — ใช้กับ Apps Script</label><input class="in" id="cfgEmails" placeholder="name@example.com"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="btnSaveSettings">บันทึก</button>
+        <button class="btn" id="btnNotif">เปิดแจ้งเตือนบนเบราว์เซอร์</button>
+      </div>
+      <p class="help" style="margin-top:8px">เมื่อเชื่อม Google Sheet แล้ว ระบบจะส่งอีเมลแจ้งเตือนอัตโนมัติทุกครั้งที่โครงการแตะเกณฑ์ และอีกครั้งเมื่อเกินงบ (เช็กทุกชั่วโมง)</p>
+    </div>
+    <div class="card">
+      <h2>นำเข้าจากข้อความอีเมล (ไม่ต้องเชื่อมต่อ)</h2>
+      <div class="sub">คัดลอกเนื้อหาอีเมล "แจ้งผลการทำรายการโอนเงิน (สำเร็จ)" จาก K BIZ มาวางได้หลายฉบับพร้อมกัน — รายการซ้ำ (เลขอ้างอิงเดียวกัน) จะถูกข้าม</div>
+      <textarea class="in" id="pasteBox" placeholder="วางข้อความอีเมลที่นี่..."></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="btnParse">นำเข้า</button><span class="muted" id="parseMsg" style="font-size:13px"></span></div>
+    </div>
+    <div class="card">
+      <h2>สำรอง / ข้อมูลตัวอย่าง</h2>
+      <div class="row">
+        <button class="btn" id="btnExport">⬇ Export JSON</button>
+        <label class="btn" style="display:inline-block">⬆ Import JSON<input type="file" id="importFile" accept="application/json" hidden></label>
+        <button class="btn" id="btnDemo">โหลดข้อมูลตัวอย่าง</button>
+        <button class="btn" id="btnClear">ล้างข้อมูลในเครื่อง</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="taskModal">
+  <div class="modal">
+    <h3 id="taskModalTitle">งาน</h3>
+    <div class="fgrid">
+      <div style="grid-column:1/-1"><label class="f">ชื่องาน</label><input class="in" id="tName"></div>
+      <div><label class="f">โครงการ</label><select class="in" id="tProj"></select></div>
+      <div><label class="f">ผู้รับผิดชอบ</label><input class="in" id="tOwner"></div>
+      <div><label class="f">เริ่ม</label><input class="in" type="date" id="tStart"></div>
+      <div><label class="f">สิ้นสุด</label><input class="in" type="date" id="tEnd"></div>
+      <div style="grid-column:1/-1"><label class="f">ความคืบหน้า <b id="tPgVal">0</b>%</label><input type="range" id="tPg" min="0" max="100" step="5" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="tDel" style="color:var(--crit-ink)">ลบงาน</button>
+      <span class="spacer"></span>
+      <button class="btn" id="tCancel">ยกเลิก</button>
+      <button class="btn primary" id="tSave">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+ * State & storage
+ * ===================================================================== */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+const UNASSIGNED = '__NONE__';
+let S = LS.get('ped.data', null) || { transactions: [], projects: [], tasks: [], settings: { warnPct: 80 } };
+let CFG = LS.get('ped.cfg', { url: '', token: '' });
+let RANGE = 'all', TX_LIMIT = 100, editingTask = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 0 });
+const fmt2 = (n) => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtShort = (n) => { n = Number(n) || 0; const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? (n / 1e3).toFixed(a >= 1e4 ? 0 : 1) + 'k' : fmt(n); };
+const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const dISO = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parseD = (s) => { if (!s) return null; const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const fmtD = (s) => { const d = parseD(s); return d ? d.getDate() + ' ' + TH_M[d.getMonth()] + ' ' + String((d.getFullYear() + 543) % 100).padStart(2, '0') : '-'; };
+function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms); }
+function saveLocal() { LS.set('ped.data', S); }
+
+/* =====================================================================
+ * Remote API (Google Apps Script web app)
+ * ===================================================================== */
+const remote = () => !!(CFG.url && CFG.token);
+async function apiGet() {
+  const r = await fetch(CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(CFG.token));
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error'); return j;
+}
+async function apiPost(action, data) {
+  // text/plain เพื่อเลี่ยง CORS preflight ของ Apps Script
+  const r = await fetch(CFG.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: CFG.token, action, data }) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error'); return j;
+}
+function absorb(j) {
+  S.transactions = (j.transactions || []).map(t => ({ ...t, amount: +t.amount || 0, fee: +t.fee || 0 }));
+  S.projects = (j.projects || []).map(p => ({ ...p, budget: +p.budget || 0 }));
+  S.tasks = (j.tasks || []).map(t => ({ ...t, progress: +t.progress || 0 }));
+  S.settings = Object.assign({ warnPct: 80 }, j.settings || {});
+  S.lastSync = j.lastSync || new Date().toISOString();
+  saveLocal();
+}
+async function loadRemote(sync) {
+  if (!remote()) return;
+  $('srcText').textContent = sync ? 'กำลังดึงอีเมลใหม่…' : 'กำลังโหลด…';
+  try { absorb(sync ? await apiPost('sync') : await apiGet()); toast(sync ? 'อัปเดตจากอีเมลธนาคารแล้ว' : 'โหลดข้อมูลแล้ว'); }
+  catch (e) { toast('เชื่อมต่อไม่สำเร็จ: ' + e.message, 4000); }
+  renderAll();
+}
+async function persist(action, data) {
+  saveLocal();
+  if (!remote()) return;
+  try { absorb(await apiPost(action, data)); } catch (e) { toast('บันทึกขึ้น Sheet ไม่สำเร็จ: ' + e.message, 4000); }
+}
+
+/* =====================================================================
+ * K BIZ email parser (เหมือนใน Apps Script)
+ * ===================================================================== */
+function parseKbiz(body, subject = '') {
+  const pick = (re) => { const m = body.match(re); return m ? m[1].trim() : ''; };
+  const ref = pick(/(?:หมายเลขอ้างอิง|Reference Number)\s*:\s*(\S+)/);
+  const amt = pick(/(?:จำนวนเงิน \(บาท\)|Amount \(THB\))\s*:\s*([\d,]+(?:\.\d+)?)/);
+  if (!ref || !amt) return null;
+  const dm = body.match(/(?:วันที่ทำรายการ|Transaction Date)\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  let date = '';
+  if (dm) { let y = +dm[3]; if (y > 2400) y -= 543; date = `${y}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}T${dm[4].padStart(2, '0')}:${dm[5]}:${dm[6] || '00'}+07:00`; }
+  let note = pick(/(?:บันทึกของท่าน|บันทึกช่วยจำ)\s*:\s*(.*)/) || pick(/(?:Your Note|Note)\s*:\s*(.*)/);
+  if (note === '-') note = '';
+  const parts = note.split(/\s+/).filter(Boolean);
+  const isPP = /promptpay|พร้อมเพย์/i.test(subject + body.slice(0, 400));
+  return {
+    ref, date, amount: +amt.replace(/,/g, ''),
+    fee: +(pick(/(?:ค่าธรรมเนียม \(บาท\)|Fee \(THB\))\s*:\s*([\d,]+(?:\.\d+)?)/) || '0').replace(/,/g, ''),
+    code: parts.length ? parts[0].toUpperCase() : '', desc: parts.slice(1).join(' '), note,
+    payee: pick(/(?:ชื่อเจ้าของบัญชีในฐานข้อมูล|ชื่อบัญชี|ชื่อผู้รับเงิน)\s*:\s*(.*)/) || pick(/(?:Account Name from System|Account Name|Payee Name)\s*:\s*(.*)/),
+    bank: isPP ? 'พร้อมเพย์' : pick(/ธนาคารผู้รับโอน\s*:\s*(.*)/),
+    type: isPP ? 'PromptPay' : /ธนาคารอื่น|Other Bank/i.test(body.slice(0, 600)) ? 'ต่างธนาคาร' : 'KBank', override: '',
+  };
+}
+function parsePasted(text) {
+  // แบ่งเป็นช่วงตาม "หมายเลขอ้างอิง/Reference Number" — ภาษาไทยและอังกฤษในฉบับเดียวกันให้ผลเหมือนกัน กันซ้ำด้วย ref
+  const chunks = text.split(/(?=เรียน ผู้ใช้บริการ K BIZ|Dear K BIZ valued customer)/);
+  const out = new Map();
+  (chunks.length > 1 ? chunks : [text]).forEach(c => { const t = parseKbiz(c, c); if (t && !out.has(t.ref)) out.set(t.ref, t); });
+  return [...out.values()];
+}
+
+/* =====================================================================
+ * Derived data
+ * ===================================================================== */
+function aliasMap() {
+  const m = {};
+  S.projects.forEach(p => {
+    const c = String(p.code || '').trim(); if (!c) return;
+    m[c.toUpperCase()] = c;
+    String(p.aliases || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean).forEach(a => m[a] = c);
+  });
+  return m;
+}
+function projOf(t, am) {
+  const raw = String(t.override || t.code || '').trim().toUpperCase();
+  if (!raw || raw === '-') return UNASSIGNED;   // override "-" = บังคับไม่ระบุโครงการ
+  return am[raw] || raw;
+}
+function colorOf(code) {
+  const i = S.projects.findIndex(p => p.code === code);
+  return i >= 0 && i < 8 ? `var(--s${i + 1})` : 'var(--other)';
+}
+function projName(code) {
+  if (code === UNASSIGNED) return 'ไม่ระบุโครงการ';
+  const p = S.projects.find(x => x.code === code); return p && p.name ? p.name : '';
+}
+function inRange(iso) {
+  if (RANGE === 'all') return true;
+  const d = parseD(iso); if (!d) return false;
+  const now = new Date(); let from;
+  if (RANGE === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
+  if (RANGE === '3m') from = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  if (RANGE === '12m') from = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  if (RANGE === 'year') from = new Date(now.getFullYear(), 0, 1);
+  return d >= from;
+}
+function totals() {
+  const am = aliasMap(), all = {}, ranged = {};
+  let sumR = 0, unR = 0;
+  S.transactions.forEach(t => {
+    const c = projOf(t, am), v = (+t.amount || 0) + (+t.fee || 0);
+    all[c] = (all[c] || 0) + v;
+    if (inRange(t.date)) { ranged[c] = (ranged[c] || 0) + v; sumR += v; if (c === UNASSIGNED) unR += v; }
+  });
+  return { all, ranged, sumR, unR, am };
+}
+function statusOf(spent, budget) {
+  const w = +S.settings.warnPct || 80;
+  if (!budget) return { k: 'none', lbl: 'ยังไม่ตั้งงบ', ic: '–' };
+  const pct = spent / budget * 100;
+  if (pct >= 100) return { k: 'crit', lbl: 'เกินงบ', ic: '!', pct };
+  if (pct >= w) return { k: 'warn', lbl: 'ใกล้เกินงบ', ic: '!', pct };
+  return { k: 'good', lbl: 'ปกติ', ic: '✓', pct };
+}
+
+/* =====================================================================
+ * Render: overview
+ * ===================================================================== */
+function renderOverview() {
+  const T = totals(), w = +S.settings.warnPct || 80;
+  const active = S.projects.filter(p => p.status !== 'ปิดโครงการ');
+  const budgetSum = active.reduce((a, p) => a + (+p.budget || 0), 0);
+  const spentActive = active.reduce((a, p) => a + (T.all[p.code] || 0), 0);
+  const flagged = active.map(p => ({ p, spent: T.all[p.code] || 0, st: statusOf(T.all[p.code] || 0, +p.budget) })).filter(x => x.st.k === 'warn' || x.st.k === 'crit');
+  const nCrit = flagged.filter(x => x.st.k === 'crit').length;
+
+  $('kpis').innerHTML = [
+    ['ค่าใช้จ่ายรวม', fmt(T.sumR), `${S.transactions.filter(t => inRange(t.date)).length} รายการ · ${rangeLabel()}`],
+    ['งบประมาณโครงการที่เปิดอยู่', fmt(budgetSum), budgetSum ? `ใช้ไป ${(spentActive / budgetSum * 100).toFixed(1)}% (${fmt(spentActive)})` : 'ยังไม่ได้ตั้งงบ'],
+    ['โครงการต้องระวัง', flagged.length, nCrit ? `${nCrit} โครงการเกินงบแล้ว` : `เกณฑ์แจ้งเตือน ${w}%`],
+    ['ยังไม่ระบุโครงการ', fmt(T.unR), 'หมายเหตุว่าง — กำหนดได้ที่หน้ารายการจ่าย'],
+  ].map(([l, v, n]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="note">${esc(n)}</div></div>`).join('');
+
+  $('alerts').innerHTML = flagged.sort((a, b) => b.st.pct - a.st.pct).map(x => {
+    const left = (+x.p.budget) - x.spent;
+    return `<div class="alert ${x.st.k}"><span class="ic">${x.st.ic}</span><div><b>${esc(x.st.lbl)} — ${esc(x.p.code)} ${esc(x.p.name || '')}</b><br>
+      ใช้ไป ${fmt(x.spent)} จากงบ ${fmt(x.p.budget)} บาท (${x.st.pct.toFixed(1)}%) · ${left >= 0 ? 'เหลือ ' + fmt(left) : 'เกิน ' + fmt(-left)} บาท</div></div>`;
+  }).join('');
+  notifyBrowser(flagged);
+
+  // meters
+  const codes = new Set([...S.projects.map(p => p.code), ...Object.keys(T.all)]);
+  const rows = [...codes].filter(Boolean).map(c => {
+    const p = S.projects.find(x => x.code === c) || { code: c, budget: 0 };
+    return { p, spent: T.all[c] || 0, st: statusOf(T.all[c] || 0, +p.budget) };
+  }).filter(r => r.p.status !== 'ปิดโครงการ' && (r.spent || r.p.budget));
+  const order = { crit: 0, warn: 1, good: 2, none: 3 };
+  rows.sort((a, b) => order[a.st.k] - order[b.st.k] || (b.st.pct || 0) - (a.st.pct || 0) || b.spent - a.spent);
+  $('meters').innerHTML = rows.length ? rows.map(r => {
+    const b = +r.p.budget, isNone = r.p.code === UNASSIGNED;
+    const max = b ? Math.max(b, r.spent) : Math.max(...rows.map(x => x.spent), 1);
+    const fillW = Math.min(100, r.spent / max * 100);
+    const color = b ? `var(--${r.st.k === 'crit' ? 'crit' : r.st.k === 'warn' ? 'warn' : 'good'})` : colorOf(r.p.code);
+    const tick = b ? `<span class="tick" style="left:calc(${b * w / 100 / max * 100}% - 1px)" title="เกณฑ์ ${w}%"></span>` + (r.spent > b ? `<span class="tick" style="left:calc(${b / max * 100}% - 1px);background:var(--ink)" title="งบ 100%"></span>` : '') : '';
+    return `<div class="meter-row" data-tip="${esc(JSON.stringify({ t: (isNone ? 'ไม่ระบุโครงการ' : r.p.code + ' ' + (r.p.name || '')), rows: [['ใช้ไป', fmt2(r.spent)], ['งบประมาณ', b ? fmt2(b) : '-'], ['คงเหลือ', b ? fmt2(b - r.spent) : '-']] }))}">
+      <div class="pname"><span class="sw" style="background:${colorOf(r.p.code)}"></span><span class="nm">${isNone ? 'ไม่ระบุโครงการ' : esc(r.p.code)} <small>${esc(r.p.name || '')}</small></span></div>
+      <div class="track"><span class="fill" style="width:${fillW}%;background:${color}"></span>${tick}</div>
+      <div class="mval">${fmt(r.spent)}${b ? ' / ' + fmt(b) : ''}<span class="st ${r.st.k}">${r.st.ic} ${b ? r.st.pct.toFixed(0) + '%' : r.st.lbl}</span></div></div>`;
+  }).join('') : `<div class="empty">ยังไม่มีข้อมูล — เชื่อมต่อ Google Sheet หรือนำเข้าอีเมลที่หน้า "ตั้งค่า / นำเข้า"</div>`;
+
+  renderMonthly(T.am);
+}
+function rangeLabel() { return { all: 'ทั้งหมด', month: 'เดือนนี้', '3m': '3 เดือนล่าสุด', '12m': '12 เดือนล่าสุด', year: 'ปีนี้' }[RANGE]; }
+
+function renderMonthly(am) {
+  const tx = S.transactions.filter(t => t.date && inRange(t.date));
+  if (!tx.length) { $('monthly').innerHTML = '<div class="empty">ไม่มีรายการในช่วงนี้</div>'; $('monthlyLegend').innerHTML = ''; return; }
+  const key = (iso) => iso.slice(0, 7);
+  let months = [...new Set(tx.map(t => key(t.date)))].sort();
+  // เติมเดือนที่ไม่มีรายการให้ต่อเนื่อง และจำกัด 18 เดือนล่าสุด
+  const [y0, m0] = months[0].split('-').map(Number), [y1, m1] = months[months.length - 1].split('-').map(Number);
+  months = []; for (let y = y0, m = m0; y < y1 || (y === y1 && m <= m1); m++) { if (m > 12) { m = 1; y++; } months.push(`${y}-${String(m).padStart(2, '0')}`); }
+  months = months.slice(-18);
+  // series = โครงการที่มีสี (8 ลำดับแรกในรายการโครงการ) + "อื่นๆ"
+  const named = S.projects.slice(0, 8).map(p => p.code);
+  const series = [...named, '__OTHER__'];
+  const data = months.map(mo => { const o = {}; series.forEach(s => o[s] = 0); return o; });
+  tx.forEach(t => {
+    const i = months.indexOf(key(t.date)); if (i < 0) return;
+    const c = projOf(t, am); const s = named.includes(c) ? c : '__OTHER__';
+    data[i][s] += (+t.amount || 0) + (+t.fee || 0);
+  });
+  const used = series.filter(s => data.some(d => d[s] > 0));
+  const totalsM = data.map(d => used.reduce((a, s) => a + d[s], 0));
+  const maxV = niceMax(Math.max(...totalsM, 1));
+  const W = 900, H = 260, L = 48, R = 8, Tp = 10, B = 26, pw = W - L - R, ph = H - Tp - B;
+  const bw = Math.min(46, pw / months.length * 0.62), step = pw / months.length;
+  const col = (s) => s === '__OTHER__' ? 'var(--other)' : colorOf(s);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ค่าใช้จ่ายรายเดือน">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = maxV / 4 * i, y = Tp + ph - ph * i / 4;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(${i ? '--hair' : '--axis'})" stroke-width="1"/>`;
+    svg += `<text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--ink-2)" style="font-variant-numeric:tabular-nums">${fmtShort(v)}</text>`;
+  }
+  const every = Math.ceil(months.length / 12);
+  months.forEach((mo, i) => {
+    const x = L + step * i + (step - bw) / 2;
+    let y = Tp + ph; const segs = used.filter(s => data[i][s] > 0);
+    segs.forEach((s, k) => {
+      const h = data[i][s] / maxV * ph; const top = k === segs.length - 1;
+      const gap = k > 0 ? 2 : 0; const hh = Math.max(h - gap, 0.5);
+      y -= h;
+      svg += top ? `<path d="${roundTop(x, y + gap * 0, bw, hh, 4)}" fill="${col(s)}"/>` : `<rect x="${x}" y="${y + gap}" width="${bw}" height="${hh}" fill="${col(s)}"/>`;
+    });
+    const [yy, mm] = mo.split('-').map(Number);
+    if (i % every === 0) svg += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--ink-2)">${TH_M[mm - 1]}${(mm === 1 || i === 0) ? ' ' + String((yy + 543) % 100) : ''}</text>`;
+    const tip = { t: `${TH_M[mm - 1]} ${yy + 543}`, rows: used.filter(s => data[i][s] > 0).sort((a, b) => data[i][b] - data[i][a]).map(s => [s === '__OTHER__' ? 'อื่นๆ' : s, fmt(data[i][s]), col(s)]).concat([['รวม', fmt(totalsM[i])]]) };
+    svg += `<rect x="${L + step * i}" y="${Tp}" width="${step}" height="${ph}" fill="transparent" data-tip="${esc(JSON.stringify(tip))}"/>`;
+  });
+  svg += '</svg>';
+  $('monthly').innerHTML = svg;
+  $('monthlyLegend').innerHTML = used.length > 1 ? used.map(s => `<span><i class="sw" style="background:${col(s)}"></i>${s === '__OTHER__' ? 'อื่นๆ / ไม่ระบุ' : esc(s)}</span>`).join('') : '';
+}
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function roundTop(x, y, w, h, r) { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+
+/* =====================================================================
+ * Render: projects
+ * ===================================================================== */
+function renderProjects() {
+  const T = totals();
+  const tb = $('projTbl');
+  tb.innerHTML = `<thead><tr><th></th><th>รหัส *</th><th>ชื่อโครงการ</th><th>ชื่อแฝง</th><th class="num">งบประมาณ (บาท)</th><th>เริ่ม</th><th>สิ้นสุด</th><th>สถานะ</th><th class="num">ใช้ไป</th><th></th></tr></thead><tbody>` +
+    (S.projects.length ? S.projects.map((p, i) => `<tr data-i="${i}">
+      <td><span class="sw" style="background:${colorOf(p.code)};display:inline-block"></span></td>
+      <td><input class="in" data-k="code" value="${esc(p.code)}" style="min-width:90px"></td>
+      <td><input class="in" data-k="name" value="${esc(p.name)}" style="min-width:160px"></td>
+      <td><input class="in" data-k="aliases" value="${esc(p.aliases)}" placeholder="เช่น บ้านนนท์" style="min-width:110px"></td>
+      <td><input class="in" data-k="budget" type="number" value="${+p.budget || ''}" style="min-width:110px;text-align:right"></td>
+      <td><input class="in" data-k="start" type="date" value="${esc(String(p.start || '').slice(0, 10))}"></td>
+      <td><input class="in" data-k="end" type="date" value="${esc(String(p.end || '').slice(0, 10))}"></td>
+      <td><select class="in" data-k="status">${['กำลังดำเนินการ', 'ยังไม่เริ่ม', 'ปิดโครงการ'].map(s => `<option${p.status === s ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td class="num">${fmt(T.all[p.code] || 0)}</td>
+      <td><button class="btn sm ghost" data-del="${i}" title="ลบ">✕</button>${i > 0 ? `<button class="btn sm ghost" data-up="${i}" title="เลื่อนขึ้น (ลำดับกำหนดสีในกราฟ)">↑</button>` : ''}</td></tr>`).join('')
+      : `<tr><td colspan="10" class="empty">ยังไม่มีโครงการ — กด "+ เพิ่มโครงการ" หรือสร้างจากรหัสที่พบด้านล่าง</td></tr>`) + '</tbody>';
+
+  const known = new Set(Object.keys(T.am));
+  const unk = Object.entries(T.all).filter(([c]) => c !== UNASSIGNED && !known.has(c.toUpperCase())).sort((a, b) => b[1] - a[1]);
+  $('unknownCard').style.display = unk.length ? '' : 'none';
+  $('unknownList').innerHTML = `<table class="tbl"><thead><tr><th>รหัสในหมายเหตุ</th><th>ตัวอย่างหมายเหตุ</th><th class="num">ยอดรวม</th><th></th></tr></thead><tbody>` +
+    unk.map(([c, v]) => { const ex = S.transactions.find(t => String(t.code).toUpperCase() === c); return `<tr><td><span class="chip">${esc(c)}</span></td><td class="muted">${esc(ex ? ex.note : '')}</td><td class="num">${fmt(v)}</td><td><button class="btn sm" data-mk="${esc(c)}">สร้าง</button></td></tr>`; }).join('') + '</tbody></table>';
+}
+function readProjTable() {
+  $('projTbl').querySelectorAll('tbody tr[data-i]').forEach(tr => {
+    const p = S.projects[+tr.dataset.i];
+    tr.querySelectorAll('[data-k]').forEach(el => { p[el.dataset.k] = el.dataset.k === 'budget' ? (+el.value || 0) : el.value.trim(); });
+  });
+}
+
+/* =====================================================================
+ * Render: transactions
+ * ===================================================================== */
+function projectOptions(sel, withAll) {
+  const am = aliasMap();
+  const codes = [...new Set([...S.projects.map(p => p.code), ...S.transactions.map(t => projOf(t, am))])].filter(c => c && c !== UNASSIGNED);
+  return (withAll ? `<option value="">ทุกโครงการ</option>` : '') + `<option value="${UNASSIGNED}"${sel === UNASSIGNED ? ' selected' : ''}>— ไม่ระบุ —</option>` +
+    codes.map(c => `<option value="${esc(c)}"${sel === c ? ' selected' : ''}>${esc(c)}${projName(c) ? ' · ' + esc(projName(c)) : ''}</option>`).join('');
+}
+function renderTx() {
+  const am = aliasMap();
+  const q = $('txSearch').value.trim().toLowerCase(), pf = $('txProj').value;
+  $('txProj').innerHTML = projectOptions(pf, true);
+  const list = S.transactions.filter(t => {
+    const c = projOf(t, am);
+    if (pf && c !== pf) return false;
+    if (q && !(`${t.note} ${t.payee} ${t.ref} ${c}`.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const sum = list.reduce((a, t) => a + (+t.amount || 0) + (+t.fee || 0), 0);
+  $('txSum').textContent = `${list.length} รายการ · รวม ${fmt2(sum)} บาท`;
+  $('txTbl').innerHTML = `<thead><tr><th>วันที่</th><th>โครงการ</th><th>หมายเหตุ</th><th>ผู้รับเงิน</th><th class="num">จำนวนเงิน</th></tr></thead><tbody>` +
+    (list.length ? list.slice(0, TX_LIMIT).map(t => {
+      const c = projOf(t, am);
+      return `<tr><td style="white-space:nowrap">${fmtD(t.date)}<div class="muted" style="font-size:11px">${esc(String(t.date).slice(11, 16))}</div></td>
+      <td><select class="in" data-ref="${esc(t.ref)}" style="min-width:120px;max-width:240px;${t.override ? 'font-weight:700' : ''}" title="${t.override ? 'กำหนดเอง' : 'จากหมายเหตุ'}">${projectOptions(c, false)}</select></td>
+      <td>${esc(t.note || '-')}<div class="muted" style="font-size:11px">${esc(t.type || '')} · ${esc(t.ref)}</div></td>
+      <td>${esc(t.payee)}<div class="muted" style="font-size:11px">${esc(t.bank || '')}</div></td>
+      <td class="num">${fmt2(t.amount)}${+t.fee ? `<div class="muted" style="font-size:11px">ค่าธรรมเนียม ${fmt2(t.fee)}</div>` : ''}</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="empty">ไม่พบรายการ</td></tr>`) + '</tbody>';
+  $('txMore').style.display = list.length > TX_LIMIT ? '' : 'none';
+}
+
+/* =====================================================================
+ * Render: timeline (Gantt)
+ * ===================================================================== */
+function renderTimeline() {
+  const pf = $('tlProj').value;
+  $('tlProj').innerHTML = `<option value="">ทุกโครงการ</option>` + S.projects.map(p => `<option value="${esc(p.code)}"${pf === p.code ? ' selected' : ''}>${esc(p.code)} ${esc(p.name || '')}</option>`).join('');
+  const projs = S.projects.filter(p => (!pf || p.code === pf) && (p.start || S.tasks.some(t => t.project === p.code)));
+  const orphan = S.tasks.filter(t => !S.projects.some(p => p.code === t.project) && !pf);
+  const groups = projs.map(p => ({ p, tasks: S.tasks.filter(t => t.project === p.code) }));
+  if (orphan.length) groups.push({ p: { code: '', name: 'งานที่ไม่ได้ผูกโครงการ' }, tasks: orphan });
+  const dates = [];
+  groups.forEach(g => { [g.p.start, g.p.end].forEach(d => parseD(d) && dates.push(parseD(d))); g.tasks.forEach(t => [t.start, t.end].forEach(d => parseD(d) && dates.push(parseD(d)))); });
+  if (!dates.length) { $('gantt').innerHTML = `<div class="empty">ยังไม่มีงาน — ใส่วันเริ่ม/สิ้นสุดของโครงการที่หน้า "โครงการ & งบประมาณ" หรือกด "+ เพิ่มงาน"</div>`; renderWatch(); return; }
+  const today = new Date(); today.setHours(0, 0, 0, 0); dates.push(today);
+  const min = new Date(Math.min(...dates)), max = new Date(Math.max(...dates));
+  const from = new Date(min.getFullYear(), min.getMonth(), 1), to = new Date(max.getFullYear(), max.getMonth() + 1, 1);
+  const span = (to - from) / 864e5;
+  const X = (d) => ((d - from) / 864e5) / span * 100;
+  const months = []; for (let d = new Date(from); d < to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(new Date(d));
+  const showDays = span <= 120;
+  const grid = months.map(m => `<div class="g-grid" style="left:${X(m)}%"></div>`).join('');
+  const todayLine = `<div class="g-today" style="left:${X(today)}%" title="วันนี้"></div>`;
+  const pxW = Math.max(760, months.length * (showDays ? 140 : 90) + 220);
+  const am = aliasMap(); const T = totals();
+  let html = `<div class="gantt"><div class="g-inner" style="min-width:${pxW}px"><div class="g-head"><div class="g-label" style="background:var(--surface-2);font-size:12px;color:var(--ink-2)">โครงการ / งาน</div><div class="g-months">` +
+    months.map((m, i) => `<div style="left:${X(m)}%;width:${(X(months[i + 1] || to) - X(m))}%">${TH_M[m.getMonth()]} ${String((m.getFullYear() + 543) % 100)}</div>`).join('') +
+    `</div></div>`;
+  groups.forEach(g => {
+    const ps = parseD(g.p.start) || (g.tasks.length ? new Date(Math.min(...g.tasks.map(t => parseD(t.start)).filter(Boolean))) : null);
+    const pe = parseD(g.p.end) || (g.tasks.length ? new Date(Math.max(...g.tasks.map(t => parseD(t.end)).filter(Boolean))) : null);
+    const avg = g.tasks.length ? g.tasks.reduce((a, t) => a + (+t.progress || 0), 0) / g.tasks.length : null;
+    const st = g.p.code ? statusOf(T.all[g.p.code] || 0, +g.p.budget) : null;
+    html += `<div class="g-row proj"><div class="g-label"><span class="sw" style="background:${colorOf(g.p.code)}"></span><span class="nm"><b>${esc(g.p.code)}</b> ${esc(g.p.name || '')}</span>${avg !== null ? `<span class="muted" style="font-size:11px;margin-left:auto">${avg.toFixed(0)}%</span>` : ''}</div><div class="g-lane">${grid}${todayLine}` +
+      (ps && pe ? `<div class="g-bar" style="left:${X(ps)}%;width:${X(new Date(+pe + 864e5)) - X(ps)}%" data-tip="${esc(JSON.stringify({ t: g.p.code + ' ' + (g.p.name || ''), rows: [['ช่วงเวลา', fmtD(dISO(ps)) + ' – ' + fmtD(dISO(pe))], ['ความคืบหน้าเฉลี่ย', avg !== null ? avg.toFixed(0) + '%' : '-'], ['งบที่ใช้', st && st.pct !== undefined ? st.pct.toFixed(1) + '%' : '-']] }))}"><span class="bg" style="background:${colorOf(g.p.code)};opacity:.55"></span><span class="pg" style="width:${avg || 0}%;background:${colorOf(g.p.code)}"></span></div>` : '') + `</div></div>`;
+    g.tasks.slice().sort((a, b) => String(a.start).localeCompare(String(b.start))).forEach(t => {
+      const s = parseD(t.start), e = parseD(t.end) || s; if (!s) return;
+      const late = e < today && (+t.progress || 0) < 100;
+      html += `<div class="g-row"><div class="g-label"><span class="nm${late ? ' late' : ''}" title="${esc(t.name)}">${esc(t.name)}</span><span class="muted" style="font-size:11px;margin-left:auto">${+t.progress || 0}%</span></div><div class="g-lane">${grid}${todayLine}
+        <div class="g-bar" data-task="${esc(t.id)}" style="left:${X(s)}%;width:${X(new Date(+e + 864e5)) - X(s)}%" data-tip="${esc(JSON.stringify({ t: t.name, rows: [['ช่วงเวลา', fmtD(t.start) + ' – ' + fmtD(t.end)], ['ความคืบหน้า', (+t.progress || 0) + '%'], ['ผู้รับผิดชอบ', t.owner || '-']].concat(late ? [['สถานะ', 'เลยกำหนด']] : []) }))}">
+        <span class="bg" style="background:${colorOf(t.project)}"></span><span class="pg" style="width:${+t.progress || 0}%;background:${colorOf(t.project)}"></span></div></div></div>`;
+    });
+  });
+  html += '</div></div>';
+  $('gantt').innerHTML = html;
+  // เลื่อนให้เห็นวันนี้
+  const gEl = $('gantt').querySelector('.gantt'); gEl.scrollLeft = Math.max(0, (pxW - 220) * X(today) / 100 - 200);
+  renderWatch();
+}
+function renderWatch() {
+  const today = new Date(); today.setHours(0, 0, 0, 0); const soon = new Date(+today + 14 * 864e5);
+  const items = S.tasks.filter(t => (+t.progress || 0) < 100 && parseD(t.end) && parseD(t.end) <= soon)
+    .map(t => ({ t, e: parseD(t.end), late: parseD(t.end) < today })).sort((a, b) => a.e - b.e);
+  $('taskWatch').innerHTML = items.length ? `<table class="tbl"><thead><tr><th>งาน</th><th>โครงการ</th><th>กำหนดเสร็จ</th><th class="num">คืบหน้า</th><th>สถานะ</th></tr></thead><tbody>` +
+    items.map(x => { const d = Math.round((x.e - today) / 864e5); return `<tr><td>${esc(x.t.name)}</td><td><span class="chip"><i class="sw" style="background:${colorOf(x.t.project)}"></i>${esc(x.t.project)}</span></td><td>${fmtD(x.t.end)}</td><td class="num">${+x.t.progress || 0}%</td><td><span class="st ${x.late ? 'crit' : 'warn'}" style="display:inline-flex;padding:1px 8px;border-radius:999px;font-size:12px">${x.late ? '! เลยกำหนด ' + (-d) + ' วัน' : '⏱ อีก ' + d + ' วัน'}</span></td></tr>`; }).join('') + '</tbody></table>'
+    : '<div class="empty">ไม่มีงานที่ต้องติดตาม 👍</div>';
+}
+function openTask(t) {
+  editingTask = t || null;
+  const today = dISO(new Date());
+  $('taskModalTitle').textContent = t ? 'แก้ไขงาน' : 'เพิ่มงาน';
+  $('tName').value = t ? t.name : '';
+  $('tProj').innerHTML = S.projects.map(p => `<option value="${esc(p.code)}">${esc(p.code)} ${esc(p.name || '')}</option>`).join('') || '<option value="">(ยังไม่มีโครงการ)</option>';
+  $('tProj').value = t ? t.project : ($('tlProj').value || (S.projects[0] || {}).code || '');
+  $('tOwner').value = t ? (t.owner || '') : '';
+  $('tStart').value = t ? String(t.start).slice(0, 10) : today;
+  $('tEnd').value = t ? String(t.end).slice(0, 10) : dISO(new Date(Date.now() + 7 * 864e5));
+  $('tPg').value = t ? (+t.progress || 0) : 0; $('tPgVal').textContent = $('tPg').value;
+  $('tDel').style.display = t ? '' : 'none';
+  $('taskModal').classList.add('on'); $('tName').focus();
+}
+
+/* =====================================================================
+ * Settings
+ * ===================================================================== */
+function renderSettings() {
+  $('cfgUrl').value = CFG.url || ''; $('cfgToken').value = CFG.token || '';
+  $('cfgWarn').value = +S.settings.warnPct || 80; $('cfgEmails').value = S.settings.alertEmails || '';
+}
+function renderSource() {
+  $('srcDot').classList.toggle('on', remote());
+  $('srcText').textContent = remote() ? ('Google Sheet' + (S.lastSync ? ' · sync ' + new Date(S.lastSync).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '')) : 'เก็บในเครื่องนี้ (ยังไม่เชื่อม Sheet)';
+}
+function notifyBrowser(flagged) {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !flagged.length) return;
+  const sig = flagged.map(x => x.p.code + ':' + x.st.k).sort().join('|');
+  if (LS.get('ped.notified', '') === sig) return;
+  LS.set('ped.notified', sig);
+  new Notification('แจ้งเตือนงบประมาณโครงการ', { body: flagged.map(x => `${x.st.lbl}: ${x.p.code} (${x.st.pct.toFixed(0)}%)`).join('\n') });
+}
+
+function renderAll() {
+  renderSource(); renderOverview(); renderProjects(); renderTx(); renderTimeline(); renderSettings();
+}
+
+/* =====================================================================
+ * Demo data (ข้อมูลสมมติ)
+ * ===================================================================== */
+function demoData() {
+  const now = new Date(), D = (off) => dISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + off));
+  const projects = [
+    { code: '25-PHU40', name: 'โรงเรียนอนุบาลนานาชาติ', budget: 1800000, aliases: 'PHU40', start: D(-150), end: D(60), status: 'กำลังดำเนินการ' },
+    { code: 'บ้านนนท์', name: 'รีโนเวทบ้านนนทบุรี', budget: 650000, aliases: 'นนท์', start: D(-90), end: D(20), status: 'กำลังดำเนินการ' },
+    { code: 'AMAZON', name: 'ร้านกาแฟ Amazon สาขาใหม่', budget: 420000, aliases: '', start: D(-60), end: D(45), status: 'กำลังดำเนินการ' },
+    { code: 'HQ', name: 'ค่าใช้จ่ายสำนักงาน', budget: 900000, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ' },
+  ];
+  const items = [['25-PHU40', ['ค่าเหล็ก', 'คอนกรีต', 'ค่าแรงงวด', 'เข็ม', 'ไม้แบบ'], [15000, 120000]], ['บ้านนนท์', ['สี', 'กระเบื้อง', 'ค่าแรง', 'สุขภัณฑ์'], [3000, 45000]], ['AMAZON', ['ลามิเนต', 'งานบิ้วอิน', 'ไฟ', 'ค่าแรง'], [2000, 38000]], ['HQ', ['เงินเดือน', 'ค่าเช่า', 'ค่าน้ำมัน'], [2000, 30000]], ['พี่ตั้ม', ['หิน', 'วัสดุงานบิ้ว'], [800, 6000]], ['', [''], [200, 3000]]];
+  const payees = ['บจก. วัสดุก่อสร้างไทย', 'หจก. ช่างดี', 'บจก. เหล็กสยาม', 'นาย สมชาย ใจดี', 'บจก. สีสวย'];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const transactions = [];
+  for (let i = 0; i < 160; i++) {
+    const [code, descs, [lo, hi]] = items[Math.floor(rnd() * items.length)];
+    const p = projects.find(x => x.code === code), startOff = p && p.start ? Math.round((parseD(p.start) - now) / 864e5) : -170;
+    const off = startOff + Math.floor(rnd() * (-startOff));
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off, 9 + Math.floor(rnd() * 8), Math.floor(rnd() * 60));
+    const desc = descs[Math.floor(rnd() * descs.length)];
+    const note = code ? `${code} ${desc}` : '';
+    transactions.push({ ref: 'DEMO' + String(100000 + i), date: dISO(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':00+07:00', amount: Math.round((lo + rnd() * (hi - lo)) * 100) / 100, fee: 0, code: code.toUpperCase(), desc, note, payee: payees[Math.floor(rnd() * payees.length)], bank: 'ธนาคารกสิกรไทย', type: 'KBank', override: '' });
+  }
+  const tasks = [
+    ['25-PHU40', 'งานเข็มและฐานราก', -150, -105, 100, 'โฟร์แมน A'], ['25-PHU40', 'งานโครงสร้างชั้น 1', -110, -50, 100, 'โฟร์แมน A'], ['25-PHU40', 'งานโครงสร้างชั้น 2', -55, -5, 80, 'โฟร์แมน A'], ['25-PHU40', 'งานหลังคา', -10, 25, 20, 'ทีมหลังคา'], ['25-PHU40', 'งานระบบไฟฟ้า/ประปา', 5, 50, 0, 'ทีม MEP'], ['25-PHU40', 'ส่งมอบงาน', 52, 60, 0, ''],
+    ['บ้านนนท์', 'รื้อถอน', -90, -75, 100, 'ช่างเอ'], ['บ้านนนท์', 'ปูกระเบื้อง', -70, -30, 100, 'ช่างเอ'], ['บ้านนนท์', 'ทาสี', -25, 5, 60, 'ช่างบี'], ['บ้านนนท์', 'ติดตั้งสุขภัณฑ์', 0, 15, 10, 'ช่างบี'],
+    ['AMAZON', 'ออกแบบ & อนุมัติแบบ', -60, -40, 100, 'Designer'], ['AMAZON', 'งานบิ้วอิน', -35, 10, 55, 'ทีมบิ้ว'], ['AMAZON', 'ปูลามิเนต', -8, 12, 30, 'ทีมพื้น'], ['AMAZON', 'ตกแต่ง & ส่งมอบ', 15, 45, 0, ''],
+  ].map(([project, name, s, e, progress, owner], i) => ({ id: 'T' + (i + 1), project, name, start: D(s), end: D(e), progress, owner }));
+  return { transactions, projects, tasks, settings: { warnPct: 80 } };
+}
+
+/* =====================================================================
+ * Events
+ * ===================================================================== */
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'p-' + b.dataset.tab));
+  LS.set('ped.tab', b.dataset.tab);
+});
+$('rangeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; RANGE = b.dataset.r;
+  $('rangeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderOverview();
+});
+$('btnSync').onclick = () => remote() ? loadRemote(true) : toast('ยังไม่ได้เชื่อม Google Sheet — ไปที่ "ตั้งค่า / นำเข้า"');
+$('btnTheme').onclick = () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; LS.set('ped.theme', nx);
+};
+
+// projects
+$('btnAddProj').onclick = () => { readProjTable(); S.projects.push({ code: '', name: '', budget: 0, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ' }); renderProjects(); const ins = $('projTbl').querySelectorAll('input[data-k="code"]'); ins[ins.length - 1].focus(); };
+$('btnSaveProj').onclick = async () => {
+  readProjTable();
+  const codes = S.projects.map(p => p.code.trim()).filter(Boolean);
+  if (codes.length !== S.projects.length) return toast('กรุณาใส่รหัสโครงการให้ครบทุกแถว');
+  if (new Set(codes.map(c => c.toUpperCase())).size !== codes.length) return toast('รหัสโครงการซ้ำกัน');
+  await persist('saveProjects', S.projects); renderAll(); toast('บันทึกโครงการแล้ว');
+};
+$('projTbl').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'), u = e.target.closest('[data-up]');
+  if (d) { readProjTable(); const p = S.projects[+d.dataset.del]; if (confirm(`ลบโครงการ ${p.code || '(ว่าง)'}? (ต้องกดบันทึกเพื่อยืนยัน)`)) { S.projects.splice(+d.dataset.del, 1); renderProjects(); } }
+  if (u) { readProjTable(); const i = +u.dataset.up; [S.projects[i - 1], S.projects[i]] = [S.projects[i], S.projects[i - 1]]; renderProjects(); }
+});
+$('unknownList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-mk]'); if (!b) return;
+  readProjTable(); S.projects.push({ code: b.dataset.mk, name: '', budget: 0, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ' });
+  renderProjects(); toast('เพิ่มแล้ว — ใส่ชื่อ/งบ แล้วกดบันทึก');
+});
+
+// transactions
+$('txSearch').oninput = () => { TX_LIMIT = 100; renderTx(); };
+$('txProj').onchange = () => { TX_LIMIT = 100; renderTx(); };
+$('txMore').onclick = () => { TX_LIMIT += 200; renderTx(); };
+$('txTbl').addEventListener('change', async e => {
+  const s = e.target.closest('select[data-ref]'); if (!s) return;
+  const t = S.transactions.find(x => x.ref === s.dataset.ref); if (!t) return;
+  const am = aliasMap(), raw = String(t.code || '').toUpperCase(), fromNote = raw ? (am[raw] || raw) : UNASSIGNED;
+  t.override = s.value === fromNote ? '' : (s.value === UNASSIGNED ? '-' : s.value);
+  if (t.override === '-' && fromNote === UNASSIGNED) t.override = '';
+  await persist('setOverride', [{ ref: t.ref, project: t.override }]);
+  renderAll(); toast('ย้ายรายการไป ' + (s.value === UNASSIGNED ? 'ไม่ระบุ' : s.value));
+});
+$('btnCsv').onclick = () => {
+  const am = aliasMap();
+  const rows = [['วันที่', 'โครงการ', 'หมายเหตุ', 'ผู้รับเงิน', 'ธนาคาร', 'จำนวนเงิน', 'ค่าธรรมเนียม', 'เลขอ้างอิง']].concat(
+    S.transactions.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(t => [String(t.date).slice(0, 16).replace('T', ' '), projOf(t, am) === UNASSIGNED ? '' : projOf(t, am), t.note, t.payee, t.bank, t.amount, t.fee, t.ref]));
+  download('expenses.csv', '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+};
+
+// timeline
+$('tlProj').onchange = renderTimeline;
+$('btnAddTask').onclick = () => S.projects.length ? openTask(null) : toast('สร้างโครงการก่อนที่หน้า "โครงการ & งบประมาณ"');
+$('gantt').addEventListener('click', e => { const b = e.target.closest('[data-task]'); if (b) openTask(S.tasks.find(t => String(t.id) === b.dataset.task)); });
+$('tPg').oninput = () => $('tPgVal').textContent = $('tPg').value;
+$('tCancel').onclick = () => $('taskModal').classList.remove('on');
+$('taskModal').addEventListener('click', e => { if (e.target.id === 'taskModal') $('taskModal').classList.remove('on'); });
+$('tSave').onclick = async () => {
+  const v = { name: $('tName').value.trim(), project: $('tProj').value, owner: $('tOwner').value.trim(), start: $('tStart').value, end: $('tEnd').value, progress: +$('tPg').value };
+  if (!v.name || !v.start || !v.end) return toast('กรอกชื่องานและวันที่ให้ครบ');
+  if (v.end < v.start) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+  if (editingTask) Object.assign(editingTask, v); else S.tasks.push({ id: 'T' + Date.now().toString(36), ...v });
+  $('taskModal').classList.remove('on'); await persist('saveTasks', S.tasks); renderTimeline(); toast('บันทึกงานแล้ว');
+};
+$('tDel').onclick = async () => {
+  if (!editingTask || !confirm('ลบงานนี้?')) return;
+  S.tasks = S.tasks.filter(t => t !== editingTask); $('taskModal').classList.remove('on'); await persist('saveTasks', S.tasks); renderTimeline();
+};
+
+// settings
+$('btnConnect').onclick = async () => {
+  CFG = { url: $('cfgUrl').value.trim(), token: $('cfgToken').value.trim() };
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(CFG.url)) return toast('URL ต้องขึ้นต้นด้วย https://script.google.com/');
+  LS.set('ped.cfg', CFG); await loadRemote(false);
+};
+$('btnDisconnect').onclick = () => { CFG = { url: '', token: '' }; LS.set('ped.cfg', CFG); renderAll(); toast('ยกเลิกการเชื่อมต่อแล้ว (ข้อมูลล่าสุดยังอยู่ในเครื่อง)'); };
+$('btnSaveSettings').onclick = async () => {
+  S.settings.warnPct = Math.min(100, Math.max(1, +$('cfgWarn').value || 80)); S.settings.alertEmails = $('cfgEmails').value.trim();
+  await persist('saveSettings', { warnPct: S.settings.warnPct, alertEmails: S.settings.alertEmails }); renderAll(); toast('บันทึกการตั้งค่าแล้ว');
+};
+$('btnNotif').onclick = async () => {
+  if (!('Notification' in window)) return toast('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน');
+  const p = await Notification.requestPermission(); LS.del('ped.notified');
+  toast(p === 'granted' ? 'เปิดแจ้งเตือนแล้ว — จะเด้งเตือนเมื่อเปิด Dashboard แล้วมีโครงการใกล้/เกินงบ' : 'ไม่ได้รับอนุญาต'); renderOverview();
+};
+$('btnParse').onclick = () => {
+  const got = parsePasted($('pasteBox').value);
+  const have = new Set(S.transactions.map(t => t.ref));
+  const fresh = got.filter(t => !have.has(t.ref));
+  S.transactions.push(...fresh); saveLocal(); renderAll();
+  $('parseMsg').textContent = got.length ? `พบ ${got.length} รายการ · เพิ่มใหม่ ${fresh.length}${remote() ? ' (หมายเหตุ: ข้อมูลที่วางเองจะถูกแทนที่เมื่อ sync จาก Sheet)' : ''}` : 'ไม่พบรูปแบบอีเมล K BIZ';
+  if (fresh.length) $('pasteBox').value = '';
+};
+$('btnExport').onclick = () => download('phumina-expense-backup.json', JSON.stringify(S, null, 1), 'application/json');
+$('importFile').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); S = { transactions: j.transactions || [], projects: j.projects || [], tasks: j.tasks || [], settings: j.settings || { warnPct: 80 } }; saveLocal(); renderAll(); toast('นำเข้าแล้ว'); } catch (err) { toast('ไฟล์ไม่ถูกต้อง'); } };
+  r.readAsText(f); e.target.value = '';
+};
+$('btnDemo').onclick = () => { if (S.transactions.length && !confirm('แทนที่ข้อมูลในเครื่องด้วยข้อมูลตัวอย่าง?')) return; S = demoData(); saveLocal(); renderAll(); toast('โหลดข้อมูลตัวอย่างแล้ว (ข้อมูลสมมติ)'); };
+$('btnClear').onclick = () => { if (!confirm('ล้างข้อมูลทั้งหมดในเครื่องนี้?')) return; S = { transactions: [], projects: [], tasks: [], settings: { warnPct: 80 } }; saveLocal(); renderAll(); };
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+// tooltip
+const tip = $('tip');
+document.addEventListener('mousemove', e => {
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (!el) { tip.style.display = 'none'; return; }
+  let d; try { d = JSON.parse(el.dataset.tip); } catch (err) { return; }
+  tip.innerHTML = `<div class="t">${esc(d.t)}</div>` + d.rows.map(r => `<div class="r"><span>${r[2] ? `<i style="background:${r[2]}"></i>` : ''}${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+
+/* init */
+(function init() {
+  const th = LS.get('ped.theme', ''); if (th) document.documentElement.dataset.theme = th;
+  const tab = LS.get('ped.tab', ''); if (tab) { const b = document.querySelector(`.tab[data-tab="${tab}"]`); if (b) b.click(); }
+  renderAll();
+  if (remote()) loadRemote(false);
+})();
+</script>
+</body>
+</html>
