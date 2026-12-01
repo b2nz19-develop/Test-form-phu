@@ -226,14 +226,35 @@ function spentByProject_(data) {
  * POST {token, action, data}            → saveProjects | saveTasks | saveSettings | setOverride | sync
  * ============================================================ */
 function doGet(e) {
+  // ไม่มี token = เปิดหน้า Dashboard (ไฟล์ Dashboard.html ในโปรเจกต์ Apps Script นี้)
+  if (!e || !e.parameter || !e.parameter.token) {
+    return HtmlService.createHtmlOutputFromFile('Dashboard')
+      .setTitle('PHUMINA Expense')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+  }
   if (!authOk_(e.parameter.token)) return json_({ ok: false, error: 'unauthorized' });
   return json_(Object.assign({ ok: true }, readAll_()));
+}
+
+/* ---- เรียกจากหน้า Dashboard ที่เปิดผ่าน Apps Script (google.script.run) — ไม่ต้องใช้ token ---- */
+function apiGetData() {
+  return Object.assign({ ok: true }, readAll_());
+}
+function apiAction(action, data) {
+  handleAction_(action, data);
+  return Object.assign({ ok: true }, readAll_());
 }
 
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
   if (!authOk_(req.token)) return json_({ ok: false, error: 'unauthorized' });
+  try { handleAction_(req.action, req.data); } catch (err) { return json_({ ok: false, error: String(err.message || err) }); }
+  return json_(Object.assign({ ok: true }, readAll_()));
+}
+
+function handleAction_(action, data) {
+  const req = { action: action, data: data };
   const ss = SpreadsheetApp.getActive();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -266,12 +287,11 @@ function doPost(e) {
         syncAndAlert();
         break;
       default:
-        return json_({ ok: false, error: 'unknown action' });
+        throw new Error('unknown action');
     }
   } finally {
     lock.releaseLock();
   }
-  return json_(Object.assign({ ok: true }, readAll_()));
 }
 
 /* ============================================================

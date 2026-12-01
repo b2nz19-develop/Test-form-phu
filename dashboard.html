@@ -390,12 +390,17 @@ function ask(msg, yes = 'ยืนยัน') {
 /* =====================================================================
  * Remote API (Google Apps Script web app)
  * ===================================================================== */
-const remote = () => !!(CFG.url && CFG.token);
+// เปิดผ่าน Apps Script Web app โดยตรง → ใช้ google.script.run (ไม่ต้องใส่ URL/Token)
+const GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const gasCall = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(new Error(e && e.message || e)))[fn](...args));
+const remote = () => !!(GAS || (CFG.url && CFG.token));
 async function apiGet() {
+  if (GAS) return gasCall('apiGetData');
   const r = await fetch(CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(CFG.token));
   const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error'); return j;
 }
 async function apiPost(action, data) {
+  if (GAS) return gasCall('apiAction', action, data === undefined ? null : data);
   // text/plain เพื่อเลี่ยง CORS preflight ของ Apps Script
   const r = await fetch(CFG.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: CFG.token, action, data }) });
   const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error'); return j;
@@ -753,6 +758,7 @@ function openTask(t) {
  * Settings
  * ===================================================================== */
 function renderSettings() {
+  if (GAS) { const c = $('cfgUrl').closest('.card'); c.querySelector('.sub').textContent = 'เชื่อมต่อกับ Google Sheet ของคุณโดยตรงแล้ว (เปิดผ่าน Apps Script)'; c.querySelectorAll('.fgrid,.row').forEach(el => el.hidden = true); }
   $('cfgUrl').value = CFG.url || ''; $('cfgToken').value = CFG.token || '';
   $('cfgWarn').value = +S.settings.warnPct || 80; $('cfgEmails').value = S.settings.alertEmails || '';
 }
