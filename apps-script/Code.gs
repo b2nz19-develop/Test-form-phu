@@ -441,5 +441,8 @@ function json_(obj) {
 function pad2_(n) { return String(n).padStart(2, '0'); }
 
 function ss_() {
-  return CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActive();
+  const id = String(CONFIG.SPREADSHEET_ID || '').trim();
+  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActive();
+  if (!ss) throw new Error('ไม่พบ Google Sheet — ใส่ ID ของชีตที่บรรทัด SPREADSHEET_ID ด้านบนของ Code.gs (ส่วนระหว่าง /d/ กับ /edit ใน URL ของชีต) แล้วกดบันทึกก่อน Run');
+  return ss;
 }
