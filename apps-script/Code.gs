@@ -10,9 +10,11 @@
  */
 
 const CONFIG = {
+  // ว่างไว้ = ใช้ชีตที่ผูกกับสคริปต์นี้ / ใส่ ID = ใช้ชีตนั้น (กรณีสร้างสคริปต์แยกที่ script.new)
+  SPREADSHEET_ID: '',
   // ค้นหาเฉพาะอีเมล "Result of ... (Success)" — ไม่นับ "Status ... (Approved)" เพื่อกันยอดซ้ำ
   GMAIL_QUERY: 'from:kbiz@kasikornbank.com subject:"Result of" subject:Success',
-  BACKFILL_FROM: '2025/01/01',   // ดึงย้อนหลังตั้งแต่วันที่นี้ในการรันครั้งแรก
+  BACKFILL_FROM: '2026/06/01',   // ดึงย้อนหลังตั้งแต่วันที่นี้ในการรันครั้งแรก
   WARN_PCT: 80,                  // แจ้งเตือนเมื่อใช้งบถึง % นี้ (แก้ได้ในชีต Settings)
   MAX_RUNTIME_MS: 270000,        // Apps Script จำกัด 6 นาที/รอบ
 };
@@ -32,7 +34,7 @@ const TASK_HEADERS = ['id', 'project', 'name', 'start', 'end', 'progress', 'owne
  * Setup — รันครั้งเดียวหลังวางโค้ด
  * ============================================================ */
 function setup() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = ss_();
   ensureSheet_(ss, SHEETS.TX, TX_HEADERS);
   ensureSheet_(ss, SHEETS.PROJECTS, PROJECT_HEADERS);
   ensureSheet_(ss, SHEETS.TASKS, TASK_HEADERS);
@@ -76,7 +78,7 @@ function syncAndAlert() {
 
 function syncBankEmails() {
   const t0 = Date.now();
-  const ss = SpreadsheetApp.getActive();
+  const ss = ss_();
   const sh = ensureSheet_(ss, SHEETS.TX, TX_HEADERS);
   const props = PropertiesService.getScriptProperties();
 
@@ -97,7 +99,7 @@ function syncBankEmails() {
     threads.forEach(th => {
       th.getMessages().forEach(m => {
         const subj = m.getSubject() || '';
-        if (!/^Result of .*\(Success\)/i.test(subj)) return;
+        if (!/^(Fwd:\s*)?Result of .*\(Success\)/i.test(subj)) return;
         const tx = parseKbizEmail(m.getPlainBody(), subj);
         if (!tx || known.has(tx.ref)) return;
         known.add(tx.ref);
@@ -144,10 +146,10 @@ function parseKbizEmail(body, subject) {
   let note = pick(/(?:บันทึกของท่าน|บันทึกช่วยจำ)\s*:\s*(.*)/) || pick(/(?:Your Note|Note)\s*:\s*(.*)/);
   if (note === '-') note = '';
   const parts = note.split(/\s+/).filter(Boolean);
-  const code = parts.length ? parts[0].toUpperCase() : '';
+  const code = parts.length ? cleanCode_(parts[0]) : '';
   const desc = parts.slice(1).join(' ');
 
-  const payee = pick(/(?:ชื่อเจ้าของบัญชีในฐานข้อมูล|ชื่อบัญชี|ชื่อผู้รับเงิน)\s*:\s*(.*)/) ||
+  const payee = pick(/(?:ชื่อเจ้าของบัญชีในฐานข้อมูล|ชื่อบัญชี|ชื่อผู้รับเงิน|เพื่อเข้าบัญชีบริษัท)\s*:\s*(.*)/) ||
                 pick(/(?:Account Name from System|Account Name|Payee Name)\s*:\s*(.*)/);
   const isPP = /promptpay/i.test(subject);
   const bank = isPP ? 'พร้อมเพย์' : pick(/ธนาคารผู้รับโอน\s*:\s*(.*)/);
@@ -157,8 +159,56 @@ function parseKbizEmail(body, subject) {
     amount: Number(amt.replace(/,/g, '')),
     fee: Number((pick(/(?:ค่าธรรมเนียม \(บาท\)|Fee \(THB\))\s*:\s*([\d,]+(?:\.\d+)?)/) || '0').replace(/,/g, '')),
     code, desc, note, payee, bank,
-    type: isPP ? 'PromptPay' : /Other Bank/i.test(subject) ? 'ต่างธนาคาร' : 'KBank',
+    type: kbizType_(subject, isPP),
   };
+}
+
+function kbizType_(subject, isPP) {
+  if (isPP) return 'PromptPay';
+  if (/Bill Payment/i.test(subject)) return 'Bill Payment';
+  if (/Own Account/i.test(subject)) return 'โอนบัญชีตัวเอง';   // ไม่นับเป็นรายจ่าย
+  if (/Other Bank/i.test(subject)) return 'ต่างธนาคาร';
+  return 'KBank';
+}
+
+/** ตัดสระ/วรรณยุกต์ที่พิมพ์เกินหน้าคำ (เช่น "็HQ") แล้วทำเป็นตัวพิมพ์ใหญ่ */
+function cleanCode_(w) {
+  return String(w).replace(/^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u200B-\u200D\uFEFF]+/, '').toUpperCase();
+}
+
+/* ============================================================
+ * ซ่อมชีตเดิม "รายการ" — เติม Memo / Project / ผู้รับ / วันที่ ที่ว่างอยู่ จากอีเมลต้นฉบับ
+ * (สคริปต์เดิมอ่าน "บันทึกช่วยจำ" ของการโอนต่างธนาคารไม่ได้)
+ * รันซ้ำได้ ทำต่อจากที่ค้างไว้
+ * ============================================================ */
+function repairOldSheet() {
+  const t0 = Date.now();
+  const sh = ss_().getSheetByName('รายการ');
+  if (!sh) throw new Error('ไม่พบชีต "รายการ"');
+  const vals = sh.getDataRange().getValues();
+  const head = vals[0].map(String);
+  const col = (name) => head.findIndex(h => h.indexOf(name) === 0);
+  const C = { date: col('วันที่ทำรายการ'), payee: col('ผู้รับ'), memo: col('Memo'), proj: col('Project'), detail: col('รายละเอียด'), ref: col('หมายเลขอ้างอิง') };
+  if (C.ref < 0 || C.memo < 0) throw new Error('หัวคอลัมน์ไม่ตรงกับที่คาดไว้');
+  let fixed = 0, left = 0;
+  for (let i = 1; i < vals.length; i++) {
+    const r = vals[i];
+    const need = !String(r[C.memo]).trim() || (C.payee >= 0 && !String(r[C.payee]).trim()) || (C.date >= 0 && !String(r[C.date]).trim());
+    if (!need || !r[C.ref]) continue;
+    if (Date.now() - t0 > CONFIG.MAX_RUNTIME_MS) { left++; continue; }
+    const th = GmailApp.search('from:kbiz@kasikornbank.com "' + r[C.ref] + '"', 0, 3);
+    let tx = null;
+    th.some(t => t.getMessages().some(m => { const x = parseKbizEmail(m.getPlainBody(), m.getSubject()); if (x && x.ref === String(r[C.ref])) { tx = x; return true; } return false; }));
+    if (!tx) continue;
+    const set = (c, v) => { if (c >= 0 && v && !String(r[c]).trim()) sh.getRange(i + 1, c + 1).setValue(v); };
+    set(C.memo, tx.note || '-');
+    set(C.proj, tx.code || '-');
+    set(C.detail, tx.desc);
+    set(C.payee, tx.payee);
+    if (C.date >= 0 && !String(r[C.date]).trim() && tx.date) sh.getRange(i + 1, C.date + 1).setValue(tx.date.slice(8, 10) + '/' + tx.date.slice(5, 7) + '/' + tx.date.slice(0, 4) + ' ' + tx.date.slice(11, 19));
+    fixed++;
+  }
+  Logger.log('ซ่อมแล้ว ' + fixed + ' แถว' + (left ? ' — เหลืออีก ' + left + ' แถว กด Run ซ้ำ' : ' — ครบแล้ว'));
 }
 
 /* ============================================================
@@ -212,6 +262,7 @@ function spentByProject_(data) {
   });
   const out = {};
   data.transactions.forEach(t => {
+    if (t.type === 'โอนบัญชีตัวเอง') return;
     const raw = String(t.override || t.code || '').toUpperCase();
     const code = alias[raw] || raw;
     if (!code || code === '-') return;
@@ -255,7 +306,7 @@ function doPost(e) {
 
 function handleAction_(action, data) {
   const req = { action: action, data: data };
-  const ss = SpreadsheetApp.getActive();
+  const ss = ss_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -298,7 +349,7 @@ function handleAction_(action, data) {
  * Helpers
  * ============================================================ */
 function readAll_() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = ss_();
   const props = PropertiesService.getScriptProperties();
   return {
     transactions: readObjects_(ensureSheet_(ss, SHEETS.TX, TX_HEADERS)),
@@ -362,3 +413,7 @@ function json_(obj) {
 }
 
 function pad2_(n) { return String(n).padStart(2, '0'); }
+
+function ss_() {
+  return CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActive();
+}

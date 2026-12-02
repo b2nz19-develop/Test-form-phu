@@ -441,14 +441,15 @@ function parseKbiz(body, subject = '') {
   let note = pick(/(?:บันทึกของท่าน|บันทึกช่วยจำ)\s*:\s*(.*)/) || pick(/(?:Your Note|Note)\s*:\s*(.*)/);
   if (note === '-') note = '';
   const parts = note.split(/\s+/).filter(Boolean);
+  const subj = subject + ' ' + body.slice(0, 600);
   const isPP = /promptpay|พร้อมเพย์/i.test(subject + body.slice(0, 400));
   return {
     ref, date, amount: +amt.replace(/,/g, ''),
     fee: +(pick(/(?:ค่าธรรมเนียม \(บาท\)|Fee \(THB\))\s*:\s*([\d,]+(?:\.\d+)?)/) || '0').replace(/,/g, ''),
-    code: parts.length ? parts[0].toUpperCase() : '', desc: parts.slice(1).join(' '), note,
-    payee: pick(/(?:ชื่อเจ้าของบัญชีในฐานข้อมูล|ชื่อบัญชี|ชื่อผู้รับเงิน)\s*:\s*(.*)/) || pick(/(?:Account Name from System|Account Name|Payee Name)\s*:\s*(.*)/),
+    code: parts.length ? parts[0].replace(/^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u200B-\u200D\uFEFF]+/, '').toUpperCase() : '', desc: parts.slice(1).join(' '), note,
+    payee: pick(/(?:ชื่อเจ้าของบัญชีในฐานข้อมูล|ชื่อบัญชี|ชื่อผู้รับเงิน|เพื่อเข้าบัญชีบริษัท)\s*:\s*(.*)/) || pick(/(?:Account Name from System|Account Name|Payee Name)\s*:\s*(.*)/),
     bank: isPP ? 'พร้อมเพย์' : pick(/ธนาคารผู้รับโอน\s*:\s*(.*)/),
-    type: isPP ? 'PromptPay' : /ธนาคารอื่น|Other Bank/i.test(body.slice(0, 600)) ? 'ต่างธนาคาร' : 'KBank', override: '',
+    type: isPP ? 'PromptPay' : /Bill Payment|ชำระค่าสินค้า/i.test(subj) ? 'Bill Payment' : /Own Account|บัญชีของฉัน/i.test(subj) ? 'โอนบัญชีตัวเอง' : /ธนาคารอื่น|Other Bank/i.test(subj) ? 'ต่างธนาคาร' : 'KBank', override: '',
   };
 }
 function parsePasted(text) {
@@ -476,6 +477,7 @@ function projOf(t, am) {
   if (!raw || raw === '-') return UNASSIGNED;   // override "-" = บังคับไม่ระบุโครงการ
   return am[raw] || raw;
 }
+const isOwn = (t) => t.type === 'โอนบัญชีตัวเอง';
 function colorOf(code) {
   const i = S.projects.findIndex(p => p.code === code);
   return i >= 0 && i < 8 ? `var(--s${i + 1})` : 'var(--other)';
@@ -498,6 +500,7 @@ function totals() {
   const am = aliasMap(), all = {}, ranged = {};
   let sumR = 0, unR = 0;
   S.transactions.forEach(t => {
+    if (isOwn(t)) return;   // โอนระหว่างบัญชีตัวเอง ไม่ใช่รายจ่าย
     const c = projOf(t, am), v = (+t.amount || 0) + (+t.fee || 0);
     all[c] = (all[c] || 0) + v;
     if (inRange(t.date)) { ranged[c] = (ranged[c] || 0) + v; sumR += v; if (c === UNASSIGNED) unR += v; }
@@ -527,7 +530,7 @@ function renderOverview() {
   const nCrit = flagged.filter(x => x.st.k === 'crit').length;
 
   $('kpis').innerHTML = [
-    ['ค่าใช้จ่ายรวม', fmt(T.sumR), `${S.transactions.filter(t => inRange(t.date)).length} รายการ · ${rangeLabel()}`],
+    ['ค่าใช้จ่ายรวม', fmt(T.sumR), `${S.transactions.filter(t => inRange(t.date) && !isOwn(t)).length} รายการ · ${rangeLabel()}`],
     ['งบประมาณโครงการที่เปิดอยู่', fmt(budgetSum), budgetSum ? `ใช้ไป ${(spentActive / budgetSum * 100).toFixed(1)}% (${fmt(spentActive)})` : 'ยังไม่ได้ตั้งงบ'],
     ['โครงการต้องระวัง', flagged.length, nCrit ? `${nCrit} โครงการเกินงบแล้ว` : `เกณฑ์แจ้งเตือน ${w}%`],
     ['ยังไม่ระบุโครงการ', fmt(T.unR), 'หมายเหตุว่าง — กำหนดได้ที่หน้ารายการจ่าย'],
@@ -565,7 +568,7 @@ function renderOverview() {
 function rangeLabel() { return { all: 'ทั้งหมด', month: 'เดือนนี้', '3m': '3 เดือนล่าสุด', '12m': '12 เดือนล่าสุด', year: 'ปีนี้' }[RANGE]; }
 
 function renderMonthly(am) {
-  const tx = S.transactions.filter(t => t.date && inRange(t.date));
+  const tx = S.transactions.filter(t => t.date && inRange(t.date) && !isOwn(t));
   if (!tx.length) { $('monthly').innerHTML = '<div class="empty">ไม่มีรายการในช่วงนี้</div>'; $('monthlyLegend').innerHTML = ''; return; }
   const key = (iso) => iso.slice(0, 7);
   let months = [...new Set(tx.map(t => key(t.date)))].sort();
@@ -675,7 +678,7 @@ function renderTx() {
       const c = projOf(t, am);
       return `<tr><td style="white-space:nowrap">${fmtD(t.date)}<div class="muted" style="font-size:11px">${esc(String(t.date).slice(11, 16))}</div></td>
       <td><select class="in" data-ref="${esc(t.ref)}" style="min-width:120px;max-width:240px;${t.override ? 'font-weight:700' : ''}" title="${t.override ? 'กำหนดเอง' : 'จากหมายเหตุ'}">${projectOptions(c, false)}</select></td>
-      <td>${esc(t.note || '-')}<div class="muted" style="font-size:11px">${esc(t.type || '')} · ${esc(t.ref)}</div></td>
+      <td>${esc(t.note || '-')}<div class="muted" style="font-size:11px">${isOwn(t) ? '<b>ไม่นับเป็นรายจ่าย</b> · ' : ''}${esc(t.type || '')} · ${esc(t.ref)}</div></td>
       <td>${esc(t.payee)}<div class="muted" style="font-size:11px">${esc(t.bank || '')}</div></td>
       <td class="num">${fmt2(t.amount)}${+t.fee ? `<div class="muted" style="font-size:11px">ค่าธรรมเนียม ${fmt2(t.fee)}</div>` : ''}</td></tr>`;
     }).join('') : `<tr><td colspan="5" class="empty">ไม่พบรายการ</td></tr>`) + '</tbody>';
