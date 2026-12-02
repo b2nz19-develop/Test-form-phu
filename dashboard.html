@@ -121,6 +121,8 @@ label.f{display:block;font-size:12px;color:var(--ink-2);margin-bottom:3px}
 /* budget meters */
 .meter-row{display:grid;grid-template-columns:minmax(120px,220px) 1fr minmax(150px,auto);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair)}
 .meter-row:last-child{border-bottom:none}
+.mgroup{font-size:12px;font-weight:700;color:var(--ink-2);padding:14px 0 2px}
+.mgroup:first-child{padding-top:0}
 @media(max-width:640px){.meter-row{grid-template-columns:1fr;gap:4px}}
 .pname{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;min-width:0}
 .pname span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -478,6 +480,8 @@ function projOf(t, am) {
   return am[raw] || raw;
 }
 const isOwn = (t) => t.type === 'โอนบัญชีตัวเอง';
+const OVERHEAD = 'ส่วนกลาง';
+const isOverhead = (code) => { const p = S.projects.find(x => x.code === code); return !!p && p.kind === OVERHEAD; };
 function colorOf(code) {
   const i = S.projects.findIndex(p => p.code === code);
   return i >= 0 && i < 8 ? `var(--s${i + 1})` : 'var(--other)';
@@ -498,14 +502,14 @@ function inRange(iso) {
 }
 function totals() {
   const am = aliasMap(), all = {}, ranged = {};
-  let sumR = 0, unR = 0;
+  let sumR = 0, unR = 0, ohR = 0;
   S.transactions.forEach(t => {
     if (isOwn(t)) return;   // โอนระหว่างบัญชีตัวเอง ไม่ใช่รายจ่าย
     const c = projOf(t, am), v = (+t.amount || 0) + (+t.fee || 0);
     all[c] = (all[c] || 0) + v;
-    if (inRange(t.date)) { ranged[c] = (ranged[c] || 0) + v; sumR += v; if (c === UNASSIGNED) unR += v; }
+    if (inRange(t.date)) { ranged[c] = (ranged[c] || 0) + v; sumR += v; if (c === UNASSIGNED) unR += v; if (isOverhead(c)) ohR += v; }
   });
-  return { all, ranged, sumR, unR, am };
+  return { all, ranged, sumR, unR, ohR, am };
 }
 function statusOf(spent, budget) {
   const w = +S.settings.warnPct || 80;
@@ -523,15 +527,15 @@ function renderOverview() {
   $('demoBar').innerHTML = S.demo ? `<div class="demo-bar"><b>กำลังแสดงข้อมูลตัวอย่าง (สมมติ)</b><span class="muted">ลองกด แก้ไข เพิ่มงาน ได้เลย</span><span class="spacer"></span><button class="btn sm" id="btnGoReal">เริ่มใช้ข้อมูลจริง</button></div>` : '';
   if (S.demo) $('btnGoReal').onclick = () => document.querySelector('.tab[data-tab="settings"]').click();
   const T = totals(), w = +S.settings.warnPct || 80;
-  const active = S.projects.filter(p => p.status !== 'ปิดโครงการ');
+  const active = S.projects.filter(p => p.status !== 'ปิดโครงการ' && p.kind !== OVERHEAD);
   const budgetSum = active.reduce((a, p) => a + (+p.budget || 0), 0);
-  const spentActive = active.reduce((a, p) => a + (T.all[p.code] || 0), 0);
-  const flagged = active.map(p => ({ p, spent: T.all[p.code] || 0, st: statusOf(T.all[p.code] || 0, +p.budget) })).filter(x => x.st.k === 'warn' || x.st.k === 'crit');
+  const spentActive = active.filter(p => +p.budget > 0).reduce((a, p) => a + (T.all[p.code] || 0), 0);   // เทียบเฉพาะโครงการที่ตั้งงบแล้ว
+  const flagged = S.projects.filter(p => p.status !== 'ปิดโครงการ').map(p => ({ p, spent: T.all[p.code] || 0, st: statusOf(T.all[p.code] || 0, +p.budget) })).filter(x => x.st.k === 'warn' || x.st.k === 'crit');
   const nCrit = flagged.filter(x => x.st.k === 'crit').length;
 
   $('kpis').innerHTML = [
-    ['ค่าใช้จ่ายรวม', fmt(T.sumR), `${S.transactions.filter(t => inRange(t.date) && !isOwn(t)).length} รายการ · ${rangeLabel()}`],
-    ['งบประมาณโครงการที่เปิดอยู่', fmt(budgetSum), budgetSum ? `ใช้ไป ${(spentActive / budgetSum * 100).toFixed(1)}% (${fmt(spentActive)})` : 'ยังไม่ได้ตั้งงบ'],
+    ['ค่าใช้จ่ายรวม', fmt(T.sumR), `โครงการ ${fmt(T.sumR - T.ohR - T.unR)} · ส่วนกลาง ${fmt(T.ohR)} · ${rangeLabel()}`],
+    ['งบโครงการที่เปิดอยู่', fmt(budgetSum), budgetSum ? `ใช้ไป ${(spentActive / budgetSum * 100).toFixed(1)}% (${fmt(spentActive)})` : 'ยังไม่ได้ตั้งงบ'],
     ['โครงการต้องระวัง', flagged.length, nCrit ? `${nCrit} โครงการเกินงบแล้ว` : `เกณฑ์แจ้งเตือน ${w}%`],
     ['ยังไม่ระบุโครงการ', fmt(T.unR), 'หมายเหตุว่าง — กำหนดได้ที่หน้ารายการจ่าย'],
   ].map(([l, v, n]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="note">${esc(n)}</div></div>`).join('');
@@ -550,14 +554,17 @@ function renderOverview() {
     return { p, spent: T.all[c] || 0, st: statusOf(T.all[c] || 0, +p.budget) };
   }).filter(r => r.p.status !== 'ปิดโครงการ' && (r.spent || r.p.budget));
   const order = { crit: 0, warn: 1, good: 2, none: 3 };
-  rows.sort((a, b) => order[a.st.k] - order[b.st.k] || (b.st.pct || 0) - (a.st.pct || 0) || b.spent - a.spent);
-  $('meters').innerHTML = rows.length ? rows.map(r => {
+  const grp = (r) => r.p.code === UNASSIGNED ? 2 : r.p.kind === OVERHEAD ? 1 : 0;
+  rows.sort((a, b) => grp(a) - grp(b) || order[a.st.k] - order[b.st.k] || (b.st.pct || 0) - (a.st.pct || 0) || b.spent - a.spent);
+  const GH = ['โครงการ', 'ค่าใช้จ่ายส่วนกลาง', 'ยังไม่ระบุ'];
+  $('meters').innerHTML = rows.length ? rows.map((r, i) => {
+    const head = (i === 0 || grp(rows[i - 1]) !== grp(r)) ? `<div class="mgroup">${GH[grp(r)]}</div>` : '';
     const b = +r.p.budget, isNone = r.p.code === UNASSIGNED;
     const max = b ? Math.max(b, r.spent) : Math.max(...rows.map(x => x.spent), 1);
     const fillW = Math.min(100, r.spent / max * 100);
     const color = b ? `var(--${r.st.k === 'crit' ? 'crit' : r.st.k === 'warn' ? 'warn' : 'good'})` : colorOf(r.p.code);
     const tick = b ? `<span class="tick" style="left:calc(${b * w / 100 / max * 100}% - 1px)" title="เกณฑ์ ${w}%"></span>` + (r.spent > b ? `<span class="tick" style="left:calc(${b / max * 100}% - 1px);background:var(--ink)" title="งบ 100%"></span>` : '') : '';
-    return `<div class="meter-row" data-tip="${esc(JSON.stringify({ t: (isNone ? 'ไม่ระบุโครงการ' : r.p.code + ' ' + (r.p.name || '')), rows: [['ใช้ไป', fmt2(r.spent)], ['งบประมาณ', b ? fmt2(b) : '-'], ['คงเหลือ', b ? fmt2(b - r.spent) : '-']] }))}">
+    return head + `<div class="meter-row" data-tip="${esc(JSON.stringify({ t: (isNone ? 'ไม่ระบุโครงการ' : r.p.code + ' ' + (r.p.name || '')), rows: [['ใช้ไป', fmt2(r.spent)], ['งบประมาณ', b ? fmt2(b) : '-'], ['คงเหลือ', b ? fmt2(b - r.spent) : '-']] }))}">
       <div class="pname"><span class="sw" style="background:${colorOf(r.p.code)}"></span><span class="nm">${isNone ? 'ไม่ระบุโครงการ' : esc(r.p.code)} <small>${esc(r.p.name || '')}</small></span></div>
       <div class="track"><span class="fill" style="width:${fillW}%;background:${color}"></span>${tick}</div>
       <div class="mval">${fmt(r.spent)}${b ? ' / ' + fmt(b) : ''}<span class="st ${r.st.k}">${r.st.ic} ${b ? r.st.pct.toFixed(0) + '%' : r.st.lbl}</span></div></div>`;
@@ -625,7 +632,7 @@ function roundTop(x, y, w, h, r) { r = Math.min(r, h, w / 2); return `M${x},${y 
 function renderProjects() {
   const T = totals();
   const tb = $('projTbl');
-  tb.innerHTML = `<thead><tr><th></th><th>รหัส *</th><th>ชื่อโครงการ</th><th>ชื่อแฝง</th><th class="num">งบประมาณ (บาท)</th><th>เริ่ม</th><th>สิ้นสุด</th><th>สถานะ</th><th class="num">ใช้ไป</th><th></th></tr></thead><tbody>` +
+  tb.innerHTML = `<thead><tr><th></th><th>รหัส *</th><th>ชื่อโครงการ</th><th>ชื่อแฝง</th><th class="num">งบประมาณ (บาท)</th><th>เริ่ม</th><th>สิ้นสุด</th><th>สถานะ</th><th>ประเภท</th><th class="num">ใช้ไป</th><th></th></tr></thead><tbody>` +
     (S.projects.length ? S.projects.map((p, i) => `<tr data-i="${i}">
       <td><span class="sw" style="background:${colorOf(p.code)};display:inline-block"></span></td>
       <td data-l="รหัส"><input class="in" data-k="code" value="${esc(p.code)}" style="min-width:90px"></td>
@@ -635,9 +642,10 @@ function renderProjects() {
       <td data-l="เริ่ม"><input class="in" data-k="start" type="date" value="${esc(String(p.start || '').slice(0, 10))}"></td>
       <td data-l="สิ้นสุด"><input class="in" data-k="end" type="date" value="${esc(String(p.end || '').slice(0, 10))}"></td>
       <td data-l="สถานะ"><select class="in" data-k="status">${['กำลังดำเนินการ', 'ยังไม่เริ่ม', 'ปิดโครงการ'].map(s => `<option${p.status === s ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td data-l="ประเภท"><select class="in" data-k="kind">${['โครงการ', OVERHEAD].map(s => `<option${(p.kind || 'โครงการ') === s ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
       <td class="num" data-l="ใช้ไป">${fmt(T.all[p.code] || 0)}</td>
       <td><button class="btn sm ghost" data-del="${i}" title="ลบ">✕</button>${i > 0 ? `<button class="btn sm ghost" data-up="${i}" title="เลื่อนขึ้น (ลำดับกำหนดสีในกราฟ)">↑</button>` : ''}</td></tr>`).join('')
-      : `<tr><td colspan="10" class="empty">ยังไม่มีโครงการ — กด "+ เพิ่มโครงการ" หรือสร้างจากรหัสที่พบด้านล่าง</td></tr>`) + '</tbody>';
+      : `<tr><td colspan="11" class="empty">ยังไม่มีโครงการ — กด "+ เพิ่มโครงการ" หรือสร้างจากรหัสที่พบด้านล่าง</td></tr>`) + '</tbody>';
 
   const known = new Set(Object.keys(T.am));
   const unk = Object.entries(T.all).filter(([c]) => c !== UNASSIGNED && !known.has(c.toUpperCase())).sort((a, b) => b[1] - a[1]);
@@ -787,10 +795,10 @@ function renderAll() {
 function demoData() {
   const now = new Date(), D = (off) => dISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + off));
   const projects = [
-    { code: '25-PHU40', name: 'โรงเรียนอนุบาลนานาชาติ', budget: 1800000, aliases: 'PHU40', start: D(-150), end: D(60), status: 'กำลังดำเนินการ' },
-    { code: 'บ้านนนท์', name: 'รีโนเวทบ้านนนทบุรี', budget: 650000, aliases: 'นนท์', start: D(-90), end: D(20), status: 'กำลังดำเนินการ' },
-    { code: 'AMAZON', name: 'ร้านกาแฟ Amazon สาขาใหม่', budget: 420000, aliases: '', start: D(-60), end: D(45), status: 'กำลังดำเนินการ' },
-    { code: 'HQ', name: 'ค่าใช้จ่ายสำนักงาน', budget: 900000, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ' },
+    { code: '25-PHU40', name: 'โรงเรียนอนุบาลนานาชาติ', budget: 1800000, aliases: 'PHU40', start: D(-150), end: D(60), status: 'กำลังดำเนินการ', kind: 'โครงการ' },
+    { code: 'บ้านนนท์', name: 'รีโนเวทบ้านนนทบุรี', budget: 650000, aliases: 'นนท์', start: D(-90), end: D(20), status: 'กำลังดำเนินการ', kind: 'โครงการ' },
+    { code: 'AMAZON', name: 'ร้านกาแฟ Amazon สาขาใหม่', budget: 420000, aliases: '', start: D(-60), end: D(45), status: 'กำลังดำเนินการ', kind: 'โครงการ' },
+    { code: 'HQ', name: 'ค่าใช้จ่ายสำนักงาน', budget: 900000, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ', kind: 'ส่วนกลาง' },
   ];
   const items = [['25-PHU40', ['ค่าเหล็ก', 'คอนกรีต', 'ค่าแรงงวด', 'เข็ม', 'ไม้แบบ'], [15000, 120000]], ['บ้านนนท์', ['สี', 'กระเบื้อง', 'ค่าแรง', 'สุขภัณฑ์'], [3000, 45000]], ['AMAZON', ['ลามิเนต', 'งานบิ้วอิน', 'ไฟ', 'ค่าแรง'], [2000, 38000]], ['HQ', ['เงินเดือน', 'ค่าเช่า', 'ค่าน้ำมัน'], [2000, 30000]], ['พี่ตั้ม', ['หิน', 'วัสดุงานบิ้ว'], [800, 6000]], ['', [''], [200, 3000]]];
   const payees = ['บจก. วัสดุก่อสร้างไทย', 'หจก. ช่างดี', 'บจก. เหล็กสยาม', 'นาย สมชาย ใจดี', 'บจก. สีสวย'];
@@ -834,7 +842,7 @@ $('btnTheme').onclick = () => {
 };
 
 // projects
-$('btnAddProj').onclick = () => { readProjTable(); S.projects.push({ code: '', name: '', budget: 0, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ' }); renderProjects(); const ins = $('projTbl').querySelectorAll('input[data-k="code"]'); ins[ins.length - 1].focus(); };
+$('btnAddProj').onclick = () => { readProjTable(); S.projects.push({ code: '', name: '', budget: 0, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ', kind: 'โครงการ' }); renderProjects(); const ins = $('projTbl').querySelectorAll('input[data-k="code"]'); ins[ins.length - 1].focus(); };
 $('btnSaveProj').onclick = async () => {
   readProjTable();
   const codes = S.projects.map(p => p.code.trim()).filter(Boolean);
@@ -849,7 +857,7 @@ $('projTbl').addEventListener('click', async e => {
 });
 $('unknownList').addEventListener('click', async e => {
   const b = e.target.closest('[data-mk]'); if (!b) return;
-  readProjTable(); S.projects.push({ code: b.dataset.mk, name: '', budget: 0, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ' });
+  readProjTable(); S.projects.push({ code: b.dataset.mk, name: '', budget: 0, aliases: '', start: '', end: '', status: 'กำลังดำเนินการ', kind: 'โครงการ' });
   renderProjects(); toast('เพิ่มแล้ว — ใส่ชื่อ/งบ แล้วกดบันทึก');
 });
 

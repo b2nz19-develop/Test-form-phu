@@ -27,7 +27,28 @@ const SHEETS = {
 };
 
 const TX_HEADERS = ['ref', 'date', 'amount', 'fee', 'code', 'desc', 'note', 'payee', 'bank', 'type', 'override', 'messageId'];
-const PROJECT_HEADERS = ['code', 'name', 'budget', 'aliases', 'start', 'end', 'status'];
+const PROJECT_HEADERS = ['code', 'name', 'budget', 'aliases', 'start', 'end', 'status', 'kind'];
+
+// โครงการเริ่มต้น (จากรหัสที่ใช้จริงในหมายเหตุ) — setup() ใส่ให้เมื่อชีต Projects ยังว่าง
+// kind: 'โครงการ' หรือ 'ส่วนกลาง' (ค่าใช้จ่ายส่วนกลาง แยกจากโครงการ)
+const DEFAULT_PROJECTS = [
+  ['HQ', 'ค่าใช้จ่ายสำนักงาน', '', 'ส่วนกลาง'],
+  ['Prettycash', 'เงินสดย่อย', 'PETTYCASH', 'ส่วนกลาง'],
+  ['Dadi', '', '', 'โครงการ'],
+  ['Groupclass', '', 'GC', 'โครงการ'],
+  ['บ้านนัท', '', '', 'โครงการ'],
+  ['BH', '', '', 'โครงการ'],
+  ['คลอง2', '', '', 'โครงการ'],
+  ['บ้านนนท์', '', 'บ้านนท์', 'โครงการ'],
+  ['พี่ตั้ม', '', 'บ้านพี่ตั้ม', 'โครงการ'],
+  ['Tho', '', 'TPO', 'โครงการ'],
+  ['ชลนิเวศน์', '', '', 'โครงการ'],
+  ['Sena', '', 'เสนา,SENAวัสดุงานบิ้ว', 'โครงการ'],
+  ['พี่ยู', '', '', 'โครงการ'],
+  ['Tum', '', '', 'โครงการ'],
+  ['Amazon', '', '', 'โครงการ'],
+  ['Max', '', 'MAXX', 'โครงการ'],
+];
 const TASK_HEADERS = ['id', 'project', 'name', 'start', 'end', 'progress', 'owner'];
 
 /* ============================================================
@@ -36,7 +57,12 @@ const TASK_HEADERS = ['id', 'project', 'name', 'start', 'end', 'progress', 'owne
 function setup() {
   const ss = ss_();
   ensureSheet_(ss, SHEETS.TX, TX_HEADERS);
-  ensureSheet_(ss, SHEETS.PROJECTS, PROJECT_HEADERS);
+  const pj = ensureSheet_(ss, SHEETS.PROJECTS, PROJECT_HEADERS);
+  if (pj.getLastRow() < 2) {
+    writeObjects_(pj, PROJECT_HEADERS, DEFAULT_PROJECTS.map(r => ({
+      code: r[0], name: r[1], budget: '', aliases: r[2], start: '', end: '', status: 'กำลังดำเนินการ', kind: r[3],
+    })));
+  }
   ensureSheet_(ss, SHEETS.TASKS, TASK_HEADERS);
   const st = ensureSheet_(ss, SHEETS.SETTINGS, ['key', 'value']);
   if (st.getLastRow() < 2) {
